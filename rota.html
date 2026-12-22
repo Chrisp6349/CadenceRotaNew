@@ -38,9 +38,14 @@
    table.rota-table select{width:100%;min-width:118px;font-family:var(--font-body);font-size:12px;padding:4px;margin-bottom:2px;
     border:1px solid var(--ink-150);border-radius:4px;background:var(--surface);color:var(--ink-900);}
   table.rota-table select.is-placeholder{color:var(--ink-300);}
+  table.rota-table input.note-field{width:100%;min-width:118px;font-family:var(--font-body);font-size:11px;padding:3px 4px;
+    margin-bottom:2px;border:1px solid var(--ink-150);border-radius:4px;background:var(--surface);color:var(--ink-700);
+    font-style:italic;}
+  table.rota-table input.note-field::placeholder{color:var(--ink-300);font-style:italic;}
 
   table.rota-table th.theatre-col,table.rota-table th.support-col,table.rota-table th.oncall-col{min-width:130px;}
   table.rota-table .ro-field{display:block;padding:3px 0;font-size:12.5px;}
+  table.rota-table .ro-note{display:block;padding:0 0 3px;font-size:11px;font-style:italic;color:var(--ink-500);}
   .weekend-table{margin-top:20px;}
   h4.section-title{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-500);margin:22px 0 8px;}
   /* Print always renders from this separate, always-current copy of the
@@ -81,6 +86,7 @@
     table.rota-table th:first-child,table.rota-table td.daycell{width:64px;white-space:normal;}
     table.rota-table tr.today td{background:none !important;}
     table.rota-table .ro-field{padding:1px 0;font-size:9.5px;}
+    table.rota-table .ro-note{padding:0 0 1px;font-size:8px;}
     table.rota-table .bh{font-size:8.5px;}
     .home-badge{border:1px solid #000;background:none !important;color:#000;}
     h4.section-title{margin:8px 0 4px;font-size:9px;color:#000;}

@@ -50,6 +50,11 @@ function describeField(day, suffix, theatres) {
     const t = theatres.find(x => x.id === m[1]);
     if (t) return `${day} ${t.name} ODP${m[2]}`;
   }
+  m = suffix.match(/^(.+)_odp([12])_note$/);
+  if (m) {
+    const t = theatres.find(x => x.id === m[1]);
+    if (t) return `${day} ${t.name} ODP${m[2]} note`;
+  }
   m = suffix.match(/^(.+)_anaes$/);
   if (m) {
     if (m[1] === "oncall") return `${day} On call Anaesthetist`;
@@ -136,7 +141,7 @@ export function renderGrid({ weekStart, dept, theatres, staff, rota, editable, o
   function used(day) {
     let o = [], a = [];
     Object.entries(rota).forEach(([k, v]) => {
-      if (!k.startsWith(day + "_") || !v || k.includes("oncall") || k.includes("_list")) return;
+      if (!k.startsWith(day + "_") || !v || k.includes("oncall") || k.includes("_list") || k.endsWith("_note")) return;
       k.includes("_anaes") ? a.push(v) : o.push(v);
     });
     return { o, a };
@@ -166,6 +171,19 @@ export function renderGrid({ weekStart, dept, theatres, staff, rota, editable, o
     return h;
   }
 
+  // A short free-text note alongside an ODP selection (e.g. "running
+  // late", "cover for PM only") - unlike field() above, this isn't a
+  // restricted pick from a staff list, just a plain text box.
+  function textField(day, key, placeholder) {
+    const fkey = `${day}_${key}`;
+    const current = rota[fkey] || "";
+    if (!editable) {
+      return current ? `<span class="ro-field ro-note">${current}</span>` : "";
+    }
+    const safeValue = current.replace(/"/g, "&quot;");
+    return `<input type="text" data-key="${fkey}" data-kind="text" class="note-field" placeholder="${placeholder || ""}" value="${safeValue}" maxlength="60">`;
+  }
+
   function dayLabel(i) {
     const ds = isoPlusDays(weekStart, i);
     const d = new Date(ds);
@@ -189,7 +207,9 @@ export function renderGrid({ weekStart, dept, theatres, staff, rota, editable, o
 
   function theatreCell(day, theatreId) {
     return field(day, `${theatreId}_odp1`, staff.odps, "odp", true, "ODP")
+      + textField(day, `${theatreId}_odp1_note`, "Note")
       + field(day, `${theatreId}_odp2`, staff.odps, "odp", true, "ODP")
+      + textField(day, `${theatreId}_odp2_note`, "Note")
       + field(day, `${theatreId}_anaes`, staff.anaesthetists, "anaes", true, "Anaesthetist")
       + field(day, `${theatreId}_list`, dept.listOptions || [], "list", false, "List type");
   }
@@ -238,6 +258,12 @@ export function attachChangeHandlers(container, rota, onChange) {
   container.querySelectorAll("input[type=checkbox][data-key]").forEach(cb => {
     cb.addEventListener("change", () => {
       rota[cb.dataset.key] = cb.checked;
+      onChange && onChange();
+    });
+  });
+  container.querySelectorAll("input[type=text][data-key]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      rota[inp.dataset.key] = inp.value;
       onChange && onChange();
     });
   });
