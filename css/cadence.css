@@ -188,32 +188,48 @@ a{color:inherit;}
    browsers (anything that doesn't know dvh just ignores that line and
    keeps this one) working exactly as before. */
 .app-shell{display:flex;height:100vh;height:100dvh;overflow:hidden;}
-.app-sidebar{width:236px;flex-shrink:0;background:var(--sidebar-bg);color:#fff;display:flex;flex-direction:column;
+.app-sidebar{width:252px;flex-shrink:0;background:var(--sidebar-bg);color:#fff;display:flex;flex-direction:column;
   box-shadow:2px 0 12px rgba(0,0,0,.08);z-index:1;
   transition:width var(--dur-panel) var(--ease-out);}
 .app-sidebar.collapsed{width:72px;}
-.sb-trust{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.08);}
-.sb-trust .logo-mark{width:30px;height:30px;border-radius:9px;background:var(--brand-500);display:flex;align-items:center;
-  justify-content:center;font-family:var(--font-display);font-weight:800;font-size:13px;flex-shrink:0;
-  box-shadow:0 2px 6px rgba(18,133,119,.4);}
+.sb-trust{display:flex;align-items:center;gap:10px;padding:18px 16px;}
+.sb-trust .logo-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand-500),var(--brand-700));
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:13px;flex-shrink:0;
+  box-shadow:0 2px 6px rgba(18,68,133,.45);}
 .sb-trust .dept-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .sb-trust .dept-sub{font-size:10.5px;color:rgba(255,255,255,.45);white-space:nowrap;}
 .app-sidebar.collapsed .dept-name,.app-sidebar.collapsed .dept-sub,
-.app-sidebar.collapsed .nav-label,.app-sidebar.collapsed .nav-section-label{display:none;}
-.sb-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+.app-sidebar.collapsed .nav-label,.app-sidebar.collapsed .nav-section-label,
+.app-sidebar.collapsed .sb-who-row>div:last-child,.app-sidebar.collapsed .sb-actions{display:none;}
+/* The collapse button sits after the (now-hidden) department name via
+   margin-left:auto, which needs horizontal room it no longer has at
+   72px — without this it overflows past the sidebar's own edge onto
+   the main content, so a second click to expand again misses it
+   entirely. Stacking the header instead keeps it inside the rail. */
+.app-sidebar.collapsed .sb-trust{flex-direction:column;gap:8px;padding:16px 0;}
+.app-sidebar.collapsed .sb-collapse-btn{margin-left:0;}
+.sb-nav{flex:1;padding:2px 12px 10px;overflow-y:auto;}
+.nav-group{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055);border-radius:14px;padding:8px;margin-bottom:10px;}
+.app-sidebar.collapsed .nav-group{background:none;border:none;padding:0;}
 .nav-section-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
-  color:rgba(255,255,255,.35);padding:14px 10px 6px;}
-.nav-item{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:var(--r-sm);font-size:13px;font-weight:500;
-  color:rgba(255,255,255,.65);cursor:pointer;transition:background var(--dur-micro) var(--ease-standard),color var(--dur-micro) var(--ease-standard);margin-bottom:2px;
+  color:rgba(255,255,255,.32);padding:4px 10px 8px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;
+  color:rgba(255,255,255,.65);cursor:pointer;transition:background var(--dur-micro) var(--ease-standard),color var(--dur-micro) var(--ease-standard);margin-bottom:1px;
   text-decoration:none;}
-.nav-item svg{width:17px;height:17px;stroke:currentColor;flex-shrink:0;}
+.nav-item svg{width:18px;height:18px;stroke:currentColor;flex-shrink:0;}
 .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
 .nav-item.active{background:var(--brand-600);color:#fff;box-shadow:0 2px 8px rgba(11,54,110,.35);}
-.sb-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;}
-.avatar{width:28px;height:28px;border-radius:50%;background:var(--brand-100);color:var(--brand-ink);display:flex;
-  align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:11px;flex-shrink:0;}
-.sb-foot .who{font-size:12px;font-weight:600;white-space:nowrap;}
-.sb-foot .role{font-size:10.5px;color:rgba(255,255,255,.45);white-space:nowrap;text-transform:capitalize;}
+.sb-foot{padding:14px 16px 16px;border-top:1px solid rgba(255,255,255,.08);}
+.sb-who-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--brand-100);color:var(--brand-ink);display:flex;
+  align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:11.5px;flex-shrink:0;}
+.sb-foot .who{font-size:12.5px;font-weight:600;white-space:nowrap;}
+.sb-foot .role{font-size:10px;color:rgba(255,255,255,.4);white-space:nowrap;text-transform:capitalize;}
+.sb-actions{display:flex;gap:6px;}
+.sb-action{flex:1;height:30px;border-radius:8px;border:none;background:rgba(255,255,255,.06);color:rgba(255,255,255,.55);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;
+  transition:background var(--dur-micro) var(--ease-standard),color var(--dur-micro) var(--ease-standard);}
+.sb-action:hover{background:rgba(255,255,255,.12);color:#fff;}
 .sb-collapse-btn{margin-left:auto;background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;padding:4px;}
 
 .app-main{flex:1;display:flex;flex-direction:column;min-width:0;}
@@ -233,11 +249,21 @@ a{color:inherit;}
 .mobile-menu-btn{display:none;}
 .sidebar-backdrop{display:none;}
 
+/* Slides the sidebar in/out and fades the backdrop instead of the
+   instant display:none<->block swap this used to do — the swap gave
+   mobile Safari nothing to animate, so the menu just popped in and out
+   on every open/close. visibility flips after the slide finishes going
+   closed (transition-delay), so the off-screen nav isn't still in the
+   tab order the moment it's hidden from view. */
 @media (max-width:900px){
   .mobile-menu-btn{display:flex;}
-  .app-sidebar{position:fixed;z-index:21;height:100%;box-shadow:var(--shadow-lg);}
-  .app-sidebar:not(.mobile-open){display:none;}
-  .sidebar-backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;}
+  .app-sidebar{position:fixed;z-index:21;height:100%;box-shadow:var(--shadow-lg);
+    transform:translateX(-100%);visibility:hidden;
+    transition:transform var(--dur-panel) var(--ease-out),visibility 0s linear var(--dur-panel);}
+  .app-sidebar.mobile-open{transform:translateX(0);visibility:visible;transition:transform var(--dur-panel) var(--ease-out);}
+  .sidebar-backdrop{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;
+    opacity:0;pointer-events:none;transition:opacity var(--dur-panel) var(--ease-out);}
+  .sidebar-backdrop.show{opacity:1;pointer-events:auto;}
 }
 
 /* ---------- Forms ---------- */

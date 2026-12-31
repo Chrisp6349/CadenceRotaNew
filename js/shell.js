@@ -60,13 +60,24 @@ export function renderShell({ profile, activePage, title }) {
   const root = document.getElementById("shellRoot");
   const initials = (profile.displayName || "?").split(" ").map(s => s[0]).slice(0,2).join("").toUpperCase();
 
-  let navHtml = "";
+  // Grouped into one card per section (Theatre Board sits above all of
+  // them, ungrouped, since it's the one page everyone always has). Built
+  // as blocks first and filtered before rendering so a section whose
+  // only item is role-gated away (System/Administration for a non-admin,
+  // Reports/Journey Times for most viewers) never renders as an empty
+  // card with just a floating label.
+  const blocks = [{ section: null, items: [] }];
   NAV.forEach(item => {
-    if (item.section) { navHtml += `<div class="nav-section-label">${item.section}</div>`; return; }
-    if (!item.roles.includes(profile.role)) return;
-    if (item.visible && !item.visible(profile)) return;
-    navHtml += `<a class="nav-item ${item.key === activePage ? "active" : ""}" href="${item.href}">
-      ${iconSvg(item.icon)}<span class="nav-label">${item.label}</span></a>`;
+    if (item.section) { blocks.push({ section: item.section, items: [] }); return; }
+    blocks[blocks.length - 1].items.push(item);
+  });
+  let navHtml = "";
+  blocks.forEach(block => {
+    const items = block.items.filter(item => item.roles.includes(profile.role) && (!item.visible || item.visible(profile)));
+    if (!items.length) return;
+    const itemsHtml = items.map(item => `<a class="nav-item ${item.key === activePage ? "active" : ""}" href="${item.href}">
+      ${iconSvg(item.icon)}<span class="nav-label">${item.label}</span></a>`).join("");
+    navHtml += block.section === null ? itemsHtml : `<div class="nav-group"><div class="nav-section-label">${block.section}</div>${itemsHtml}</div>`;
   });
 
   root.innerHTML = `
@@ -85,20 +96,24 @@ export function renderShell({ profile, activePage, title }) {
         </div>
         <div class="sb-nav">${navHtml}</div>
         <div class="sb-foot">
-          <div class="avatar">${initials}</div>
-          <div style="min-width:0;flex:1;">
-            <div class="who">${profile.displayName || "—"}</div>
-            <div class="role">${profile.role}</div>
+          <div class="sb-who-row">
+            <div class="avatar">${initials}</div>
+            <div style="min-width:0;flex:1;">
+              <div class="who">${profile.displayName || "—"}</div>
+              <div class="role">${profile.role}</div>
+            </div>
           </div>
-          <a class="btn btn-ghost btn-sm" href="account.html" title="Account">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${ICONS.key}</svg>
-          </a>
-          <a class="btn btn-ghost btn-sm" href="Cadence-User-Guide.pdf" target="_blank" rel="noopener" title="User guide">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.help}</svg>
-          </a>
-          <button class="btn btn-ghost btn-sm" id="logoutBtn" title="Sign out">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-          </button>
+          <div class="sb-actions">
+            <a class="sb-action" href="account.html" title="Account">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${ICONS.key}</svg>
+            </a>
+            <a class="sb-action" href="Cadence-User-Guide.pdf" target="_blank" rel="noopener" title="User guide">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.help}</svg>
+            </a>
+            <button class="sb-action" id="logoutBtn" title="Sign out">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+            </button>
+          </div>
         </div>
       </aside>
       <div class="app-main">
