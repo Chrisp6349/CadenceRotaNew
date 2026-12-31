@@ -98,7 +98,7 @@ function showLoadTimeoutError() {
       <p style="color:#666;font-size:14px;line-height:1.5;margin:0 0 24px;">
         This usually means some local data on this device got stuck. Resetting clears it and takes you back to sign in — you won't lose anything, since your rota data all lives online.
       </p>
-      <button id="hardResetBtn" style="padding:12px 24px;background:#0B6E64;color:#fff;border:none;
+      <button id="hardResetBtn" style="padding:12px 24px;background:#0B366E;color:#fff;border:none;
         border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;">Reset and try again</button>
     </div>
   `;

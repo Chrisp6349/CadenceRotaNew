@@ -7,8 +7,8 @@
   --ink-900:#10141F; --ink-700:#2B3245; --ink-500:#5B6472; --ink-300:#A0A8B4;
   --ink-150:#E4E7EC; --ink-100:#EDEFF3; --canvas:#F5F7FA; --surface:#FFFFFF;
 
-  --teal-700:#08514D; --teal-600:#0B6E64; --teal-500:#128577;
-  --teal-100:#E6F2F0; --teal-50:#F2F8F7;
+  --brand-700:#082851; --brand-600:#0B366E; --brand-500:#124485;
+  --brand-100:#E6EBF2; --brand-50:#F2F5F8;
 
   --status-available:#3FA66B; --status-available-bg:#E9F6EF;
   --status-inlist:#0B6E64;    --status-inlist-bg:#E6F2F0;
@@ -42,7 +42,7 @@ html[data-theme="dark"]{
   --ink-900:#EDEFF3; --ink-700:#C7CCD6; --ink-500:#9AA3B2; --ink-300:#6B7280;
   --ink-150:#2A2F3B; --ink-100:#232833; --canvas:#12151C; --surface:#1B1F29;
 
-  --teal-100:#12312E; --teal-50:#182420;
+  --brand-100:#121F31; --brand-50:#181D24;
 
   --shadow-sm:0 1px 2px rgba(0,0,0,.3);
   --shadow-md:0 4px 12px rgba(0,0,0,.35);
@@ -50,7 +50,7 @@ html[data-theme="dark"]{
 
   --toast-bg:#2A2F3B;
 }
-html[data-theme="dark"] ::selection{background:var(--teal-700);color:#fff;}
+html[data-theme="dark"] ::selection{background:var(--brand-700);color:#fff;}
 
 *{box-sizing:border-box;}
 body{margin:0;background:var(--canvas);color:var(--ink-900);font-family:var(--font-body);-webkit-font-smoothing:antialiased;}
@@ -62,28 +62,28 @@ body{margin:0;background:var(--canvas);color:var(--ink-900);font-family:var(--fo
    card surface; this adds depth without competing with the content. */
 .canvas-wash, .app-main{
   background:
-    radial-gradient(1100px 520px at 100% -8%, var(--teal-50) 0%, transparent 60%),
-    radial-gradient(900px 460px at -6% 0%, var(--teal-50) 0%, transparent 55%),
+    radial-gradient(1100px 520px at 100% -8%, var(--brand-50) 0%, transparent 60%),
+    radial-gradient(900px 460px at -6% 0%, var(--brand-50) 0%, transparent 55%),
     var(--canvas);
 }
 h1,h2,h3,h4{font-family:var(--font-display);margin:0;letter-spacing:-0.02em;}
 a{color:inherit;}
-::selection{background:var(--teal-100);color:var(--teal-700);}
+::selection{background:var(--brand-100);color:var(--brand-700);}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important;}}
 
 /* Accessible keyboard focus everywhere, without the default browser ring
    showing on mouse/touch clicks — the quality-floor item every page gets
    for free just by using real <button>/<a>/<input> elements. */
 :focus{outline:none;}
-:focus-visible{outline:2px solid var(--teal-500);outline-offset:2px;border-radius:2px;}
+:focus-visible{outline:2px solid var(--brand-500);outline-offset:2px;border-radius:2px;}
 
 /* ---------- Buttons ---------- */
 .btn{font-family:var(--font-body);font-weight:600;font-size:14px;border-radius:var(--r-sm);border:1px solid transparent;
   padding:10px 20px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
   transition:all var(--dur-micro) var(--ease-standard);}
 .btn:active{transform:translateY(1px);}
-.btn-primary{background:var(--teal-600);color:#fff;box-shadow:var(--shadow-sm);}
-.btn-primary:hover{background:var(--teal-700);box-shadow:var(--shadow-md);transform:translateY(-1px);}
+.btn-primary{background:var(--brand-600);color:#fff;box-shadow:var(--shadow-sm);}
+.btn-primary:hover{background:var(--brand-700);box-shadow:var(--shadow-md);transform:translateY(-1px);}
 .btn-secondary{background:var(--surface);color:var(--ink-900);border-color:var(--ink-150);}
 .btn-secondary:hover{border-color:var(--ink-300);background:var(--ink-100);box-shadow:var(--shadow-sm);}
 .btn-ghost{background:transparent;color:var(--ink-500);}
@@ -106,15 +106,15 @@ a{color:inherit;}
 /* Small round icon chip, paired with a .card-label to give a stat card
    something to anchor on besides plain text — the icon itself (an inline
    svg) is supplied by the page. */
-.stat-icon{width:32px;height:32px;border-radius:10px;background:var(--teal-100);color:var(--teal-700);
+.stat-icon{width:32px;height:32px;border-radius:10px;background:var(--brand-100);color:var(--brand-700);
   display:flex;align-items:center;justify-content:center;margin-bottom:10px;flex-shrink:0;}
 .stat-icon svg{width:16px;height:16px;stroke:currentColor;}
 
 /* Filled, high-contrast variant for the one card per page that should
    read as the headline (the corridor board's Coordinator card) rather
    than sit at the same visual weight as everything around it. */
-.hero-card{background:linear-gradient(135deg, var(--teal-600), var(--teal-700));border:none;color:#fff;
-  box-shadow:0 8px 24px rgba(11,110,100,.28);}
+.hero-card{background:linear-gradient(135deg, var(--brand-600), var(--brand-700));border:none;color:#fff;
+  box-shadow:0 8px 24px rgba(11,54,110,.28);}
 .hero-card .card-label{color:rgba(255,255,255,.7);}
 .hero-card .card-value{color:#fff;}
 
@@ -184,7 +184,7 @@ a{color:inherit;}
   transition:width var(--dur-panel) var(--ease-out);}
 .app-sidebar.collapsed{width:72px;}
 .sb-trust{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.08);}
-.sb-trust .logo-mark{width:30px;height:30px;border-radius:9px;background:var(--teal-500);display:flex;align-items:center;
+.sb-trust .logo-mark{width:30px;height:30px;border-radius:9px;background:var(--brand-500);display:flex;align-items:center;
   justify-content:center;font-family:var(--font-display);font-weight:800;font-size:13px;flex-shrink:0;
   box-shadow:0 2px 6px rgba(18,133,119,.4);}
 .sb-trust .dept-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -199,9 +199,9 @@ a{color:inherit;}
   text-decoration:none;}
 .nav-item svg{width:17px;height:17px;stroke:currentColor;flex-shrink:0;}
 .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
-.nav-item.active{background:var(--teal-600);color:#fff;box-shadow:0 2px 8px rgba(11,110,100,.35);}
+.nav-item.active{background:var(--brand-600);color:#fff;box-shadow:0 2px 8px rgba(11,54,110,.35);}
 .sb-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;}
-.avatar{width:28px;height:28px;border-radius:50%;background:var(--teal-100);color:var(--teal-700);display:flex;
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--brand-100);color:var(--brand-700);display:flex;
   align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:11px;flex-shrink:0;}
 .sb-foot .who{font-size:12px;font-weight:600;white-space:nowrap;}
 .sb-foot .role{font-size:10.5px;color:rgba(255,255,255,.45);white-space:nowrap;text-transform:capitalize;}
@@ -242,7 +242,7 @@ a{color:inherit;}
   font-family:var(--font-body);font-size:16px;padding:10px 12px;border-radius:var(--r-sm);
   border:1px solid var(--ink-150);background:var(--surface);color:var(--ink-900);
 }
-.field input:focus,.field select:focus{outline:2px solid var(--teal-500);outline-offset:1px;}
+.field input:focus,.field select:focus{outline:2px solid var(--brand-500);outline-offset:1px;}
 /* ---------- Administration ---------- */
 .admin-grid{column-count:1;column-gap:32px;}
 @media (min-width:820px){.admin-grid{column-count:2;}}
@@ -269,7 +269,7 @@ h4.admin-h{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;
 
 .section-list-head{display:flex;align-items:center;gap:10px;margin:4px 0 8px;flex-wrap:wrap;}
 .section-list-head .count{font-family:var(--font-mono);font-size:11px;color:var(--ink-500);white-space:nowrap;}
-.list-toggle-btn{background:none;border:none;color:var(--teal-600);font-size:12px;font-weight:600;
+.list-toggle-btn{background:none;border:none;color:var(--brand-600);font-size:12px;font-weight:600;
   cursor:pointer;padding:0;text-decoration:underline;white-space:nowrap;margin-left:auto;}
 .list-filter{font-family:var(--font-body);font-size:16px;padding:5px 10px;border-radius:var(--r-pill);
   border:1px solid var(--ink-150);background:var(--canvas);color:var(--ink-900);width:140px;
@@ -300,6 +300,6 @@ html[data-text-size="sm"] .app-content{zoom:0.88;}
 html[data-text-size="lg"] .app-content{zoom:1.18;}
 
 /* ---------- Topbar display controls ---------- */
-.topbar-right .icon-btn.active{background:var(--teal-100);}
-.topbar-right .icon-btn.active svg{stroke:var(--teal-700);}
+.topbar-right .icon-btn.active{background:var(--brand-100);}
+.topbar-right .icon-btn.active svg{stroke:var(--brand-700);}
 .text-size-label{font-family:var(--font-mono);font-size:11px;color:var(--ink-500);width:16px;text-align:center;}

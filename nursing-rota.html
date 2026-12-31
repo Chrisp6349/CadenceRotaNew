@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/cadence.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0B6E64">
+<meta name="theme-color" content="#0B366E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cadence">
@@ -20,7 +20,7 @@
   .rota-toolbar input[type=date]{font-family:var(--font-body);padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--ink-150);}
   .rota-toolbar .spacer{flex:1;}
   .view-badge{font-family:var(--font-mono);font-size:11px;padding:5px 10px;border-radius:var(--r-pill);background:var(--ink-100);color:var(--ink-500);}
-  .view-badge.editing{background:var(--teal-100);color:var(--teal-700);}
+  .view-badge.editing{background:var(--brand-100);color:var(--brand-700);}
   .show-booked-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-500);cursor:pointer;user-select:none;}
   .show-booked-toggle input{cursor:pointer;}
   /* Bounded height + its own scrollbar, rather than letting the table
@@ -33,13 +33,13 @@
   table.rota-table{border-collapse:collapse;width:100%;font-size:12.5px;}
   table.rota-table th{position:sticky;top:0;z-index:2;font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;
     color:var(--ink-500);text-align:left;padding:10px 8px;border-bottom:1px solid var(--ink-150);white-space:nowrap;
-    background:var(--teal-50);}
+    background:var(--brand-50);}
   table.rota-table th:first-child{border-top-left-radius:var(--r-md);}
   table.rota-table th:last-child{border-top-right-radius:var(--r-md);}
   table.rota-table td{padding:6px 8px;border-bottom:1px solid var(--ink-100);vertical-align:top;}
   table.rota-table tbody tr:hover td{background:var(--ink-100);}
-  table.rota-table tr.today td{background:var(--teal-50);}
-  table.rota-table tr.today:hover td{background:var(--teal-100);}
+  table.rota-table tr.today td{background:var(--brand-50);}
+  table.rota-table tr.today:hover td{background:var(--brand-100);}
   table.rota-table td.daycell{font-weight:600;white-space:nowrap;}
   table.rota-table .bh{color:var(--status-oncall);font-weight:700;font-size:10px;}
    /* 16px, not a smaller size that would fit this dense grid better —

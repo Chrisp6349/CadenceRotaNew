@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/cadence.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0B6E64">
+<meta name="theme-color" content="#0B366E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cadence">
@@ -20,7 +20,7 @@
   .rota-toolbar input[type=date]{font-family:var(--font-body);padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--ink-150);}
   .rota-toolbar .spacer{flex:1;}
   .view-badge{font-family:var(--font-mono);font-size:11px;padding:5px 10px;border-radius:var(--r-pill);background:var(--ink-100);color:var(--ink-500);}
-  .view-badge.editing{background:var(--teal-100);color:var(--teal-700);}
+  .view-badge.editing{background:var(--brand-100);color:var(--brand-700);}
   .show-booked-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-500);cursor:pointer;user-select:none;}
   .show-booked-toggle input{cursor:pointer;}
   /* Bounded height + its own scrollbar, rather than letting the table
@@ -33,13 +33,13 @@
   table.rota-table{border-collapse:collapse;width:100%;font-size:12.5px;}
   table.rota-table th{position:sticky;top:0;z-index:2;font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;
     color:var(--ink-500);text-align:left;padding:10px 8px;border-bottom:1px solid var(--ink-150);white-space:nowrap;
-    background:var(--teal-50);}
+    background:var(--brand-50);}
   table.rota-table th:first-child{border-top-left-radius:var(--r-md);}
   table.rota-table th:last-child{border-top-right-radius:var(--r-md);}
   table.rota-table td{padding:6px 8px;border-bottom:1px solid var(--ink-100);vertical-align:top;}
   table.rota-table tbody tr:hover td{background:var(--ink-100);}
-  table.rota-table tr.today td{background:var(--teal-50);}
-  table.rota-table tr.today:hover td{background:var(--teal-100);}
+  table.rota-table tr.today td{background:var(--brand-50);}
+  table.rota-table tr.today:hover td{background:var(--brand-100);}
   table.rota-table td.daycell{font-weight:600;white-space:nowrap;}
   table.rota-table .bh{color:var(--status-oncall);font-weight:700;font-size:10px;}
   table.rota-table .day-available{white-space:normal;max-width:150px;margin-top:6px;font-weight:400;
@@ -71,7 +71,7 @@
     cursor:pointer;font:inherit;flex-shrink:0;}
   .slot-note-add{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;
     color:var(--ink-300);border-radius:4px;}
-  .slot-note-add:hover{color:var(--teal-600);background:var(--teal-50);}
+  .slot-note-add:hover{color:var(--brand-600);background:var(--brand-50);}
   button.slot-note-badge.slot-note-btn{font-family:var(--font-mono);font-size:10px;color:var(--status-turnover);
     background:var(--status-turnover-bg);padding:2px 6px;border-radius:4px;}
   button.slot-note-badge.slot-note-btn:hover{filter:brightness(0.95);}
@@ -86,16 +86,16 @@
   #printGridWrap{display:none;}
   .home-check{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-500);margin-top:2px;white-space:nowrap;}
   .home-check input{margin:0;}
-  .home-badge{display:inline-block;font-family:var(--font-mono);font-size:10px;color:var(--teal-700);background:var(--teal-100);
+  .home-badge{display:inline-block;font-family:var(--font-mono);font-size:10px;color:var(--brand-700);background:var(--brand-100);
     padding:2px 6px;border-radius:4px;margin-top:2px;}
 
   .cadex-badge{display:flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:9.5px;color:var(--ink-500);
     background:var(--ink-100);padding:2px 6px;border-radius:4px;margin-top:2px;flex-wrap:wrap;}
   .cadex-badge.cadex-readonly{color:var(--ink-500);}
   .cadex-badge.cadex-unmatched{color:var(--status-turnover);background:var(--status-turnover-bg);}
-  .cadex-apply{font-family:var(--font-body);font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--teal-700);
-    background:var(--surface);color:var(--teal-700);cursor:pointer;}
-  .cadex-apply:hover{background:var(--teal-100);}
+  .cadex-apply{font-family:var(--font-body);font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--brand-700);
+    background:var(--surface);color:var(--brand-700);cursor:pointer;}
+  .cadex-apply:hover{background:var(--brand-100);}
 
   @media print{
     .cadex-badge{display:none !important;}
