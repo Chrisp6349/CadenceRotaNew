@@ -46,16 +46,6 @@ service cloud.firestore {
 
     // The shared, unattended "board" kiosk login (corridor-board.html)
     // is otherwise read-only everywhere — this is the one deliberate
-    // exception, for its own quick nursing-team picker, which anybody
-    // standing at the board can use without signing in individually.
-    // Restricted to writes that keep the week published (never silently
-    // un-publishing it, which would hide it from the real nursing rota
-    // and every dashboard) — everything else about the write (which
-    // fields changed, whether it's today's week or a future one) is
-    // intentionally left open, same trade-off the department chose for
-    // the rest of this login's access.
-    // The shared, unattended "board" kiosk login (corridor-board.html)
-    // is otherwise read-only everywhere — this is the one deliberate
     // exception, for its own "Plan ahead" picker, which anybody standing
     // at the board can use to fix a theatre's SODP, anaesthetist or
     // nursing team without signing in individually. Covers both the ODP
