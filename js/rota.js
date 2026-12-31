@@ -205,13 +205,25 @@ function cicuReadout(cicuVal, anaesInitials) {
 //            tried first but ended up showing on nearly every field
 //            any time the day had a reasonable amount of staffing, so
 //            it's a single page-level toggle instead.
+// SODPs and anaesthetists already placed somewhere that day (any
+// theatre, support1-3) — excludes on call and the weekend waiting list,
+// same as renderGrid()'s own used() below, which this now also calls,
+// so anywhere else offering an ODP/anaesthetist picker for a single
+// slot — e.g. the corridor board's own quick theatre-editor — hides the
+// same people the full rota grid would, instead of re-deriving the rule
+// by hand.
+export function usedOdpsAndAnaes(rota, day) {
+  let o = [], a = [];
+  Object.entries(rota).forEach(([k, v]) => {
+    if (!k.startsWith(day + "_") || !v || k.includes("oncall") || k.includes("_list") || k.endsWith("_note")) return;
+    k.includes("_anaes") ? a.push(v) : o.push(v);
+  });
+  return { o, a };
+}
+
 export function renderGrid({ weekStart, dept, theatres, staff, rota, editable, onChange, showBooked, cadex, anaesInitials = {}, availability }) {
   function used(day) {
-    let o = [], a = [];
-    Object.entries(rota).forEach(([k, v]) => {
-      if (!k.startsWith(day + "_") || !v || k.includes("oncall") || k.includes("_list") || k.endsWith("_note")) return;
-      k.includes("_anaes") ? a.push(v) : o.push(v);
-    });
+    const { o, a } = usedOdpsAndAnaes(rota, day);
     return { o, a };
   }
 

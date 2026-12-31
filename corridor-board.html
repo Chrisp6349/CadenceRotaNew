@@ -132,7 +132,7 @@
   .cb-case-modal-foot{display:flex;justify-content:space-between;gap:10px;padding:14px 20px;
     border-top:1px solid var(--ink-150);}
 
-  /* ---- Plan nursing teams (corridor-board.html only) -------------------- */
+  /* ---- Plan theatre teams (corridor-board.html only) --------------------- */
   .cb-plan-modal{max-width:620px;max-height:88vh;}
   .plan-week-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
   .plan-week-nav button{font-family:var(--font-body);font-size:12.5px;font-weight:600;color:var(--ink-500);
@@ -155,6 +155,9 @@
   .plan-back-btn{background:none;border:none;color:var(--brand-ink);font-size:13px;font-weight:600;
     cursor:pointer;padding:0 0 14px;display:flex;align-items:center;gap:4px;}
   .plan-edit-title{font-family:var(--font-display);font-weight:800;font-size:15px;margin-bottom:14px;}
+  .plan-section-label{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-500);text-transform:uppercase;
+    letter-spacing:.05em;margin-bottom:8px;margin-top:18px;}
+  .plan-edit-title + .plan-section-label{margin-top:0;}
   .plan-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
   .plan-slot{display:flex;flex-direction:column;gap:5px;}
   .plan-slot-label{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.05em;}
@@ -242,7 +245,7 @@
 <div id="teamPlanOverlay" class="cb-case-modal-overlay" hidden>
   <div class="cb-case-modal cb-plan-modal" role="dialog" aria-modal="true" aria-labelledby="teamPlanTitle">
     <div class="cb-case-modal-head">
-      <div class="cb-case-modal-title" id="teamPlanTitle">Plan nursing teams</div>
+      <div class="cb-case-modal-title" id="teamPlanTitle">Plan theatre teams</div>
       <button type="button" class="cb-case-modal-close" id="teamPlanCloseBtn" aria-label="Close">&times;</button>
     </div>
     <div class="cb-case-modal-body" id="teamPlanBody"></div>
@@ -252,7 +255,7 @@
 <script type="module">
   import { requireSession } from "./js/auth.js";
   import { getDepartment, listTheatres, listStaff, buildAnaesthetistInitialsMap, splitStaff } from "./js/department.js";
-  import { loadWeek, mondayOfCurrentWeek, resolveCadexAnaesthetist } from "./js/rota.js";
+  import { loadWeek, saveWeek, mondayOfCurrentWeek, resolveCadexAnaesthetist, usedOdpsAndAnaes } from "./js/rota.js";
   import { loadNursingWeek, saveNursingWeek, usedNursesAndHcas, usedSurgeons } from "./js/nursing-rota.js";
   import { getCadexImports } from "./js/cadex.js";
   import { applyTheme } from "./js/theme.js";
@@ -577,7 +580,7 @@
         <div class="cb-time" id="cbTime"></div>
         <div class="cb-date" id="cbDate"></div>
         <div class="cb-updated" id="cbUpdated"></div>
-        <button type="button" id="teamPlanBtn" class="cb-plan-btn">Plan nursing teams →</button>
+        <button type="button" id="teamPlanBtn" class="cb-plan-btn">Plan theatre teams →</button>
         ${openAppLinkHtml}
         ${slideshowBtnHtml}
       </div>
@@ -738,29 +741,37 @@
     }
   });
 
-  // ---- Plan nursing teams (today, or any day ahead) -----------------------
+  // ---- Plan a theatre's team (today, or any day ahead) ---------------------
   // The one write this public, unattended kiosk login is allowed (see
-  // firestore.rules' canEditNursingBoard()) — anybody at the board can
-  // fill in a theatre's nursing team without signing in individually,
-  // same trade-off as the rest of this login's wide-open access. Saves
-  // straight into the real nursing rota via saveNursingWeek(), always
-  // published, so it shows up on the Nursing Rota page, every
-  // dashboard, and this board itself the moment it's saved.
+  // firestore.rules' canEditRotaBoard()) — anybody at the board can fix
+  // a theatre's SODP, anaesthetist or nursing team, without signing in
+  // individually, same trade-off as the rest of this login's wide-open
+  // access. A save here writes to BOTH the real ODP rota and the real
+  // nursing rota (two separate Firestore collections, see saveWeek()/
+  // saveNursingWeek()) — always published, so it shows up on the Rota
+  // and Nursing Rota pages, every dashboard, and this board itself the
+  // moment it's saved. Built for the department's actual daily
+  // pressure: sickness, call-outs and skill-mix changes mean this
+  // often needs fixing on the day, by whoever's on the floor at the
+  // time, not just whoever's logged into a computer.
   function todayDayIdx() {
     const jsDay = new Date().getDay(); // 0=Sunday..6=Saturday
     return jsDay === 0 ? 6 : jsDay - 1; // 0=Monday..6=Sunday, matching ALL_DAYS
   }
   function planWeekStart(offset) { return localIso(isoPlusDays(mondayOfCurrentWeek(), offset * 7)); }
 
-  const planWeekDataCache = {}; // weekStart -> that week's flat nursing field map
-  let planWeekOffset = 0;       // 0 = this week; forward-only, never into the past
+  const planDataCache = {}; // weekStart -> { odp: {...}, nursing: {...} }
+  let planWeekOffset = 0;   // 0 = this week; forward-only, never into the past
   let planSelectedDayIdx = todayDayIdx();
 
   async function getPlanWeekData(weekStart) {
-    if (planWeekDataCache[weekStart]) return planWeekDataCache[weekStart];
-    const week = await loadNursingWeek(profile.departmentId, weekStart);
-    const data = week.data || {};
-    planWeekDataCache[weekStart] = data;
+    if (planDataCache[weekStart]) return planDataCache[weekStart];
+    const [odpWeek, nursingWeek] = await Promise.all([
+      loadWeek(profile.departmentId, weekStart),
+      loadNursingWeek(profile.departmentId, weekStart)
+    ]);
+    const data = { odp: odpWeek.data || {}, nursing: nursingWeek.data || {} };
+    planDataCache[weekStart] = data;
     return data;
   }
 
@@ -782,35 +793,44 @@
     if (e.target.matches("select")) e.target.scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
-  // Weekdays edit one theatre's 8 slots at a time; the weekend has no
-  // per-theatre team at all — just one "weekend waiting list" crew
-  // (always Theatre 5, per the live board's own weekend view) using a
-  // completely different, flat set of keys. Mutual-exclusion hiding
-  // only applies to the weekday theatre slots — on call and the
-  // weekend list are deliberately unrestricted everywhere else in
-  // Cadence too (see nursing-rota.js's header comment), so this mirrors
-  // that rather than inventing a stricter rule just for this picker.
+  // Weekdays edit one theatre's SODP/anaesthetist (from the ODP rota)
+  // plus its nursing team (from the nursing rota) together; the weekend
+  // has no per-theatre team at all — just one "weekend waiting list"
+  // crew (always Theatre 5, per the live board's own weekend view)
+  // using a completely different, flat set of keys in both rotas.
+  // Mutual-exclusion hiding only applies to the weekday theatre slots —
+  // on call and the weekend list are deliberately unrestricted
+  // everywhere else in Cadence too (see rota.js/nursing-rota.js's own
+  // header comments), so this mirrors that rather than inventing a
+  // stricter rule just for this picker. Each slot's `doc` says which of
+  // the two rotas (and which cache/save call) it belongs to.
   function slotsFor(kind, theatreId, data, day) {
     if (kind === "weekend") {
       return [
-        { field: "wl_nurse1", list: staff.nurses, hide: [], label: "Nurse 1" },
-        { field: "wl_nurse2", list: staff.nurses, hide: [], label: "Nurse 2" },
-        { field: "wl_nurse3", list: staff.nurses, hide: [], label: "Nurse 3" },
-        { field: "wl_hca", list: staff.hcas, hide: [], label: "HCA" },
-        { field: "wl_surgeon", list: staff.surgeons, hide: [], label: "Surgeon" }
+        { doc: "odp", field: "wl_odp", list: staff.odps, hide: [], label: "SODP" },
+        { doc: "odp", field: "wl_anaes", list: staff.anaesthetists, hide: [], label: "Anaesthetist" },
+        { doc: "nursing", field: "wl_nurse1", list: staff.nurses, hide: [], label: "Nurse 1" },
+        { doc: "nursing", field: "wl_nurse2", list: staff.nurses, hide: [], label: "Nurse 2" },
+        { doc: "nursing", field: "wl_nurse3", list: staff.nurses, hide: [], label: "Nurse 3" },
+        { doc: "nursing", field: "wl_hca", list: staff.hcas, hide: [], label: "HCA" },
+        { doc: "nursing", field: "wl_surgeon", list: staff.surgeons, hide: [], label: "Surgeon" }
       ];
     }
-    const usedNH = usedNursesAndHcas(data, day);
-    const usedSurg = usedSurgeons(data, day);
+    const usedOA = usedOdpsAndAnaes(data.odp, day);
+    const usedNH = usedNursesAndHcas(data.nursing, day);
+    const usedSurg = usedSurgeons(data.nursing, day);
     return [
-      { field: `${theatreId}_nurse1`, list: staff.nurses, hide: usedNH.n, label: "Nurse 1" },
-      { field: `${theatreId}_nurse2`, list: staff.nurses, hide: usedNH.n, label: "Nurse 2" },
-      { field: `${theatreId}_nurse3`, list: staff.nurses, hide: usedNH.n, label: "Nurse 3" },
-      { field: `${theatreId}_nurse4`, list: staff.nurses, hide: usedNH.n, label: "Nurse 4" },
-      { field: `${theatreId}_hca1`, list: staff.hcas, hide: usedNH.h, label: "HCA 1" },
-      { field: `${theatreId}_hca2`, list: staff.hcas, hide: usedNH.h, label: "HCA 2" },
-      { field: `${theatreId}_surgeon`, list: staff.surgeons, hide: usedSurg, label: "Surgeon" },
-      { field: `${theatreId}_surgeon2`, list: staff.surgeons, hide: usedSurg, label: "Surgeon 2" }
+      { doc: "odp", field: `${theatreId}_odp1`, list: staff.odps, hide: usedOA.o, label: "SODP 1" },
+      { doc: "odp", field: `${theatreId}_odp2`, list: staff.odps, hide: usedOA.o, label: "SODP 2" },
+      { doc: "odp", field: `${theatreId}_anaes`, list: staff.anaesthetists, hide: usedOA.a, label: "Anaesthetist" },
+      { doc: "nursing", field: `${theatreId}_nurse1`, list: staff.nurses, hide: usedNH.n, label: "Nurse 1" },
+      { doc: "nursing", field: `${theatreId}_nurse2`, list: staff.nurses, hide: usedNH.n, label: "Nurse 2" },
+      { doc: "nursing", field: `${theatreId}_nurse3`, list: staff.nurses, hide: usedNH.n, label: "Nurse 3" },
+      { doc: "nursing", field: `${theatreId}_nurse4`, list: staff.nurses, hide: usedNH.n, label: "Nurse 4" },
+      { doc: "nursing", field: `${theatreId}_hca1`, list: staff.hcas, hide: usedNH.h, label: "HCA 1" },
+      { doc: "nursing", field: `${theatreId}_hca2`, list: staff.hcas, hide: usedNH.h, label: "HCA 2" },
+      { doc: "nursing", field: `${theatreId}_surgeon`, list: staff.surgeons, hide: usedSurg, label: "Surgeon" },
+      { doc: "nursing", field: `${theatreId}_surgeon2`, list: staff.surgeons, hide: usedSurg, label: "Surgeon 2" }
     ];
   }
 
@@ -830,19 +850,32 @@
 
     const day = ALL_DAYS[planSelectedDayIdx];
     const isWeekend = day === "Saturday" || day === "Sunday";
+
+    // Two labelled groups rather than one flat list — with SODP,
+    // anaesthetist and nursing all editable from here now, which role
+    // is short needs to be obvious at a glance, not just who's missing.
+    function summaryHtml(slots) {
+      const val = (s) => data[s.doc][`${day}_${s.field}`];
+      const odpNames = slots.filter(s => s.doc === "odp").map(val).filter(Boolean);
+      const nursingNames = slots.filter(s => s.doc === "nursing").map(val).filter(Boolean);
+      if (!odpNames.length && !nursingNames.length) return "No team set";
+      const parts = [];
+      if (odpNames.length) parts.push(`SODP/Anaes: ${odpNames.join(", ")}`);
+      if (nursingNames.length) parts.push(`Nursing: ${nursingNames.join(", ")}`);
+      return parts.join(" · ");
+    }
+
     let rowsHtml;
     if (isWeekend) {
-      const names = [data[`${day}_wl_nurse1`], data[`${day}_wl_nurse2`], data[`${day}_wl_nurse3`], data[`${day}_wl_hca`], data[`${day}_wl_surgeon`]].filter(Boolean);
       rowsHtml = `<div class="plan-theatre-row" data-plan-kind="weekend">
         <span class="plan-theatre-name">Weekend waiting list (Theatre 5)</span>
-        <span class="plan-theatre-summary">${names.length ? names.join(", ") : "No team set"}</span>
+        <span class="plan-theatre-summary">${summaryHtml(slotsFor("weekend", null, data, day))}</span>
       </div>`;
     } else {
       rowsHtml = theatres.map(t => {
-        const names = slotsFor("theatre", t.id, data, day).map(s => data[`${day}_${s.field}`]).filter(Boolean);
         return `<div class="plan-theatre-row" data-plan-kind="theatre" data-plan-theatre="${t.id}" data-plan-theatre-name="${t.name}">
           <span class="plan-theatre-name">${t.name}</span>
-          <span class="plan-theatre-summary">${names.length ? names.join(", ") : "No team set"}</span>
+          <span class="plan-theatre-summary">${summaryHtml(slotsFor("theatre", t.id, data, day))}</span>
         </div>`;
       }).join("");
     }
@@ -872,23 +905,27 @@
   }
 
   function renderPlanEdit(weekStart, day, kind, theatreId, theatreName) {
-    const data = planWeekDataCache[weekStart] || {};
+    const data = planDataCache[weekStart] || { odp: {}, nursing: {} };
     const slots = slotsFor(kind, theatreId, data, day);
     const title = kind === "weekend" ? "Weekend waiting list (Theatre 5)" : theatreName;
 
-    const slotsHtml = slots.map(s => {
-      const fkey = `${day}_${s.field}`;
-      const current = data[fkey] || "";
+    function slotHtml(s) {
+      const current = data[s.doc][`${day}_${s.field}`] || "";
       const options = [...s.list].sort().filter(name => name === current || !s.hide.includes(name))
         .map(name => `<option value="${name}" ${name === current ? "selected" : ""}>${name}</option>`).join("");
       return `<div class="plan-slot"><span class="plan-slot-label">${s.label}</span>
-        <select data-field="${s.field}"><option value="">${s.label.replace(/ \d$/, "")}</option>${options}</select></div>`;
-    }).join("");
+        <select data-doc="${s.doc}" data-field="${s.field}"><option value="">${s.label.replace(/ \d$/, "")}</option>${options}</select></div>`;
+    }
+    const odpSlotsHtml = slots.filter(s => s.doc === "odp").map(slotHtml).join("");
+    const nursingSlotsHtml = slots.filter(s => s.doc === "nursing").map(slotHtml).join("");
 
     teamPlanBody.innerHTML = `
       <button type="button" class="plan-back-btn" id="planBackBtn">‹ Back</button>
       <div class="plan-edit-title">${title} — ${day}</div>
-      <div class="plan-slots">${slotsHtml}</div>
+      <div class="plan-section-label">SODP &amp; anaesthetist</div>
+      <div class="plan-slots">${odpSlotsHtml}</div>
+      <div class="plan-section-label">Nursing team</div>
+      <div class="plan-slots">${nursingSlotsHtml}</div>
       <div class="plan-edit-foot">
         <button type="button" class="btn btn-ghost btn-sm" id="planCancelBtn">Cancel</button>
         <div>
@@ -904,23 +941,29 @@
       const saveBtn = document.getElementById("planSaveBtn");
       saveBtn.disabled = true;
       saveBtn.textContent = "Saving…";
-      const merged = { ...data };
+      const mergedOdp = { ...data.odp };
+      const mergedNursing = { ...data.nursing };
       slots.forEach(s => {
-        const sel = teamPlanBody.querySelector(`select[data-field="${s.field}"]`);
+        const sel = teamPlanBody.querySelector(`select[data-doc="${s.doc}"][data-field="${s.field}"]`);
         const fkey = `${day}_${s.field}`;
-        if (sel.value) merged[fkey] = sel.value; else delete merged[fkey];
+        const target = s.doc === "odp" ? mergedOdp : mergedNursing;
+        if (sel.value) target[fkey] = sel.value; else delete target[fkey];
       });
+      const displayName = profile.displayName || "Corridor board";
       try {
-        await saveNursingWeek(profile.departmentId, weekStart, merged, true, user.uid, theatres, profile.displayName || "Corridor board");
-        planWeekDataCache[weekStart] = merged;
-        // The live board reads its own separate in-memory `nursingRota`
-        // (see loadBoth() above), not this cache — patch it too so a
-        // change to today's team shows immediately rather than waiting
-        // for the next periodic refresh. (Doesn't cover the rare
-        // midnight-to-6:30am Monday window where the live view is still
-        // showing last Sunday's carryover — that edit still saves fine,
-        // it just won't appear on screen until the carryover ends.)
-        if (weekStart === mondayOfCurrentWeek()) { nursingRota = merged; renderBody(); }
+        await Promise.all([
+          saveWeek(profile.departmentId, weekStart, mergedOdp, true, user.uid, theatres, displayName),
+          saveNursingWeek(profile.departmentId, weekStart, mergedNursing, true, user.uid, theatres, displayName)
+        ]);
+        planDataCache[weekStart] = { odp: mergedOdp, nursing: mergedNursing };
+        // The live board reads its own separate in-memory `odpRota`/
+        // `nursingRota` (see loadBoth() above), not this cache — patch
+        // them too so a change to today's team shows immediately rather
+        // than waiting for the next periodic refresh. (Doesn't cover the
+        // rare midnight-to-6:30am Monday window where the live view is
+        // still showing last Sunday's carryover — that edit still saves
+        // fine, it just won't appear on screen until the carryover ends.)
+        if (weekStart === mondayOfCurrentWeek()) { odpRota = mergedOdp; nursingRota = mergedNursing; renderBody(); }
         document.getElementById("planSavedNote").hidden = false;
         setTimeout(renderPlanList, 500);
       } catch (err) {

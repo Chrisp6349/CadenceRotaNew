@@ -54,7 +54,18 @@ service cloud.firestore {
     // fields changed, whether it's today's week or a future one) is
     // intentionally left open, same trade-off the department chose for
     // the rest of this login's access.
-    function canEditNursingBoard(deptId) {
+    // The shared, unattended "board" kiosk login (corridor-board.html)
+    // is otherwise read-only everywhere — this is the one deliberate
+    // exception, for its own "Plan ahead" picker, which anybody standing
+    // at the board can use to fix a theatre's SODP, anaesthetist or
+    // nursing team without signing in individually. Covers both the ODP
+    // rota (weeks) and the nursing rota (nursingWeeks), since one save
+    // from that picker writes to both. Restricted to writes that keep
+    // the week published (never silently un-publishing it, which would
+    // hide it from the real rota pages and every dashboard) — everything
+    // else about the write is intentionally left open, same trade-off
+    // the department chose for the rest of this login's access.
+    function canEditRotaBoard(deptId) {
       return isEditorOrAdmin(deptId) ||
         (inMyDept(deptId) && myRole() == 'board' && request.resource.data.published == true);
     }
@@ -83,12 +94,12 @@ service cloud.firestore {
 
       match /weeks/{weekId} {
         allow read: if inMyDept(deptId);
-        allow write: if isEditorOrAdmin(deptId);
+        allow write: if canEditRotaBoard(deptId);
       }
 
       match /nursingWeeks/{weekId} {
         allow read: if inMyDept(deptId);
-        allow write: if canEditNursingBoard(deptId);
+        allow write: if canEditRotaBoard(deptId);
       }
 
       // Per-day display-name overrides for the Theatre Board (see
@@ -129,7 +140,11 @@ service cloud.firestore {
 
       match /auditLog/{docId} {
         allow read: if inMyDept(deptId);
-        allow write: if isEditorOrAdmin(deptId);
+        // saveWeek() (js/rota.js) writes one of these alongside every
+        // weeks save, board-role included — same login exception as
+        // weeks itself, minus the published-only constraint (there's no
+        // `published` field on an audit entry for that check to look at).
+        allow write: if isEditorOrAdmin(deptId) || (inMyDept(deptId) && myRole() == 'board');
       }
 
       match /nursingAuditLog/{docId} {
