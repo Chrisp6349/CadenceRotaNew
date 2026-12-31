@@ -45,6 +45,30 @@ function monthKeyOf(weekStart, day) {
   d.setDate(d.getDate() + ALL_DAYS.indexOf(day));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
+function yearOf(weekStart, day) {
+  const d = new Date(weekStart + "T00:00:00");
+  d.setDate(d.getDate() + ALL_DAYS.indexOf(day));
+  return d.getFullYear();
+}
+
+// ---- Leaderboard, scoped to one calendar year --------------------------
+// The Leaderboard resets each year (so "most sessions" etc. is a fresh
+// contest from 1 January) while Staff Profiles keep showing someone's
+// full history regardless — so this filters a COPY of the session
+// groups/entries buildProfile() reads, rather than teaching buildProfile
+// itself about years, which would affect Profiles too. Everything else
+// on `insights` (staffList, theatres, dept, the weekly-trend week lists)
+// passes through unfiltered — the Leaderboard's ranked {name, value}
+// output never reads weeklyTrend, so there's nothing to keep in sync.
+export function filterInsightsToYear(insights, year) {
+  return {
+    ...insights,
+    odpSessionGroups: insights.odpSessionGroups.filter(g => yearOf(g.weekStart, g.day) === year),
+    nurSessionGroups: insights.nurSessionGroups.filter(g => yearOf(g.weekStart, g.day) === year),
+    odpEntries: insights.odpEntries.filter(e => yearOf(e.weekStart, e.day) === year),
+    nurEntries: insights.nurEntries.filter(e => yearOf(e.weekStart, e.day) === year)
+  };
+}
 export function currentMonthKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;

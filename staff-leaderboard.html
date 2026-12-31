@@ -133,7 +133,8 @@
   import { applyTheme } from "./js/theme.js";
   import {
     loadStaffInsights, buildLeaderboardHtml, buildDeptMonthlyReport,
-    currentMonthKey, shiftMonthKey, monthLabel, pickBadgeHighlights, buildLeaderboardRankings
+    currentMonthKey, shiftMonthKey, monthLabel, pickBadgeHighlights, buildLeaderboardRankings,
+    filterInsightsToYear
   } from "./js/staff-insights.js";
   import { loadTheatreIntelligence } from "./js/insights.js";
   import { loadNursingTheatreIntelligence } from "./js/nursing-insights.js";
@@ -166,6 +167,15 @@
       </div>
       <div class="mr-body" id="mrBody"></div>
     </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      <div class="mr-title">Leaderboard</div>
+      <div class="mr-month-nav">
+        <button type="button" id="lbYearPrev">‹</button>
+        <span class="mr-month-cur" id="lbYearLabel"></span>
+        <button type="button" id="lbYearNext">›</button>
+      </div>
+    </div>
     <div id="leaderboardArea"></div>
 
     <div class="hl-overlay" id="hlOverlay" hidden>
@@ -187,7 +197,21 @@
       </div>
     </div>
   `;
-  document.getElementById("leaderboardArea").innerHTML = buildLeaderboardHtml(insights);
+
+  // Resets each year (1 Jan) so standings are a fresh contest rather
+  // than running up forever — Staff Profiles are unaffected, since they
+  // read the unfiltered `insights` directly instead of going through
+  // filterInsightsToYear(). No bound on how far back "previous" goes —
+  // a year nobody has any data in just shows the leaderboard's own
+  // empty state, same as an empty month on Monthly Reports above.
+  let lbYear = new Date().getFullYear();
+  function renderLeaderboard() {
+    document.getElementById("lbYearLabel").textContent = String(lbYear);
+    document.getElementById("leaderboardArea").innerHTML = buildLeaderboardHtml(filterInsightsToYear(insights, lbYear));
+  }
+  document.getElementById("lbYearPrev").addEventListener("click", () => { lbYear -= 1; renderLeaderboard(); });
+  document.getElementById("lbYearNext").addEventListener("click", () => { lbYear += 1; renderLeaderboard(); });
+  renderLeaderboard();
 
   const CATS = ["#0B6E64", "#2F6FED", "#D55E00", "#7C4FC2", "#B07F12", "#B5568C"];
 
@@ -321,15 +345,15 @@
       slides.push({ icon: "trophy", kicker: "Leaderboard — SODP on call", headline: "Most SODP on-call shifts this month", person: name, personSub: `${count} shift${count === 1 ? "" : "s"}` });
     }
 
-    // All-time standings — every group/category the Leaderboard itself
-    // shows, one slide per category, not just the SODP-on-call slice
-    // above (which is deliberately scoped to this month only).
-    buildLeaderboardRankings(insights).forEach(group => {
+    // This year's standings (whichever year the Leaderboard itself is
+    // currently showing) — every group/category, one slide per category,
+    // not just the SODP-on-call slice above (scoped to this month only).
+    buildLeaderboardRankings(filterInsightsToYear(insights, lbYear)).forEach(group => {
       group.categories.forEach(cat => {
         if (!cat.ranked.length) return;
         slides.push({
           icon: "trophy", kicker: `Leaderboard — ${group.label} · ${cat.label}`,
-          headline: `Top ${Math.min(3, cat.ranked.length)} of all time`,
+          headline: `Top ${Math.min(3, cat.ranked.length)} of ${lbYear}`,
           list: cat.ranked.slice(0, 3)
         });
       });
