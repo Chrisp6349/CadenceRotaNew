@@ -152,33 +152,37 @@ export async function saveNursingWeek(deptId, weekStart, data, publish, uid, the
 //            switched off across every field — see rota.js's field()
 //            for why this is a single page-level toggle rather than
 //            a per-field control.
+// Theatre + support placements only — deliberately excludes on call,
+// the weekend waiting list, list types, and the coordinator, which all
+// stay unrestricted per the mutual-exclusion rule in this file's header
+// comment. Exported (not just used internally by renderNursingGrid) so
+// anywhere else offering a nurse/HCA picker for a single slot — e.g.
+// the corridor board's own quick team-editor — hides the same people
+// the full rota grid would, instead of re-deriving the rule by hand.
+export function usedNursesAndHcas(rota, day) {
+  let n = [], h = [];
+  Object.entries(rota).forEach(([k, v]) => {
+    if (!k.startsWith(day + "_") || !v) return;
+    if (k.includes("oncall") || k.includes("_wl_") || k.includes("_list") || k.endsWith("_coordinator")) return;
+    if (k.includes("_nurse")) n.push(v);
+    else if (k.includes("_hca")) h.push(v);
+  });
+  return { n, h };
+}
+
+// Surgeons: mutually exclusive across theatres the same day, but this
+// pool is kept separate from usedNursesAndHcas() above since surgeons
+// never share a bucket with nurses/HCAs.
+export function usedSurgeons(rota, day) {
+  let s = [];
+  Object.entries(rota).forEach(([k, v]) => {
+    if (!k.startsWith(day + "_") || !v) return;
+    if ((k.endsWith("_surgeon") || k.endsWith("_surgeon2")) && !k.includes("_wl_") && !k.includes("oncall")) s.push(v);
+  });
+  return s;
+}
+
 export function renderNursingGrid({ weekStart, dept, theatres, staff, rota, editable, showBooked }) {
-  // Theatre + support placements only — deliberately excludes on call,
-  // the weekend waiting list, list types, and the coordinator, which
-  // all stay unrestricted per the mutual-exclusion rule above.
-  function used(day) {
-    let n = [], h = [];
-    Object.entries(rota).forEach(([k, v]) => {
-      if (!k.startsWith(day + "_") || !v) return;
-      if (k.includes("oncall") || k.includes("_wl_") || k.includes("_list") || k.endsWith("_coordinator")) return;
-      if (k.includes("_nurse")) n.push(v);
-      else if (k.includes("_hca")) h.push(v);
-    });
-    return { n, h };
-  }
-
-  // Surgeons: mutually exclusive across theatres the same day, but
-  // this pool is kept separate from used() above since surgeons never
-  // share a bucket with nurses/HCAs.
-  function usedSurgeons(day) {
-    let s = [];
-    Object.entries(rota).forEach(([k, v]) => {
-      if (!k.startsWith(day + "_") || !v) return;
-      if ((k.endsWith("_surgeon") || k.endsWith("_surgeon2")) && !k.includes("_wl_") && !k.includes("oncall")) s.push(v);
-    });
-    return s;
-  }
-
   function field(day, key, list, restrictKind, placeholder) {
     const fkey = `${day}_${key}`;
     const current = rota[fkey] || "";
@@ -186,9 +190,9 @@ export function renderNursingGrid({ weekStart, dept, theatres, staff, rota, edit
       return current ? `<span class="ro-field">${current}</span>` : "";
     }
     let hideSet = [];
-    if (restrictKind === "nurse") hideSet = used(day).n;
-    if (restrictKind === "hca") hideSet = used(day).h;
-    if (restrictKind === "surgeon") hideSet = usedSurgeons(day);
+    if (restrictKind === "nurse") hideSet = usedNursesAndHcas(rota, day).n;
+    if (restrictKind === "hca") hideSet = usedNursesAndHcas(rota, day).h;
+    if (restrictKind === "surgeon") hideSet = usedSurgeons(rota, day);
     // The blank option shows the role name (e.g. "Nurse", "HCA") instead
     // of being empty, so whoever's filling in the rota can tell what
     // each box is for before they've picked anyone — particularly useful

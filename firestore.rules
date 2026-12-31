@@ -44,6 +44,21 @@ service cloud.firestore {
       return inMyDept(deptId) && myRole() == 'admin';
     }
 
+    // The shared, unattended "board" kiosk login (corridor-board.html)
+    // is otherwise read-only everywhere — this is the one deliberate
+    // exception, for its own quick nursing-team picker, which anybody
+    // standing at the board can use without signing in individually.
+    // Restricted to writes that keep the week published (never silently
+    // un-publishing it, which would hide it from the real nursing rota
+    // and every dashboard) — everything else about the write (which
+    // fields changed, whether it's today's week or a future one) is
+    // intentionally left open, same trade-off the department chose for
+    // the rest of this login's access.
+    function canEditNursingBoard(deptId) {
+      return isEditorOrAdmin(deptId) ||
+        (inMyDept(deptId) && myRole() == 'board' && request.resource.data.published == true);
+    }
+
     // Users can read their own profile (needed to bootstrap role/department).
     // Only admins can create/edit user records for their own department.
     match /users/{uid} {
@@ -73,7 +88,7 @@ service cloud.firestore {
 
       match /nursingWeeks/{weekId} {
         allow read: if inMyDept(deptId);
-        allow write: if isEditorOrAdmin(deptId);
+        allow write: if canEditNursingBoard(deptId);
       }
 
       // Per-day display-name overrides for the Theatre Board (see
@@ -119,7 +134,12 @@ service cloud.firestore {
 
       match /nursingAuditLog/{docId} {
         allow read: if inMyDept(deptId);
-        allow write: if isEditorOrAdmin(deptId);
+        // saveNursingWeek() (js/nursing-rota.js) writes one of these
+        // alongside every nursingWeeks save, board-role included — same
+        // login exception as nursingWeeks itself, minus the
+        // published-only constraint (there's no `published` field on an
+        // audit entry for that check to look at).
+        allow write: if isEditorOrAdmin(deptId) || (inMyDept(deptId) && myRole() == 'board');
       }
 
       // Who changed the CADEX connection and when — admin-only in both

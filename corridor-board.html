@@ -30,11 +30,11 @@
   .cb-clock{text-align:right;}
   .cb-time{font-family:var(--font-mono);font-size:30px;font-weight:600;color:var(--brand-ink);line-height:1;}
   .cb-date{font-size:13px;color:var(--ink-500);margin-top:4px;}
-  .cb-open-app,.cb-slideshow-btn{display:block;width:fit-content;min-width:230px;box-sizing:border-box;
+  .cb-open-app,.cb-slideshow-btn,.cb-plan-btn{display:block;width:fit-content;min-width:230px;box-sizing:border-box;
     margin:10px auto 0;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;
     text-transform:uppercase;text-align:center;color:#fff;background:var(--brand-600);border:none;
     text-decoration:none;cursor:pointer;padding:7px 18px;border-radius:var(--r-pill);box-shadow:var(--shadow-sm);}
-  .cb-open-app:hover,.cb-slideshow-btn:hover{background:var(--brand-700);box-shadow:var(--shadow-md);}
+  .cb-open-app:hover,.cb-slideshow-btn:hover,.cb-plan-btn:hover{background:var(--brand-700);box-shadow:var(--shadow-md);}
   .cb-bh{display:inline-block;margin-top:22px;background:var(--status-oncall-bg);color:var(--status-oncall);
     font-weight:700;font-size:14px;padding:8px 18px;border-radius:var(--r-sm);}
   /* Full-viewport takeover — its own fixed layer above everything else
@@ -132,6 +132,39 @@
   .cb-case-modal-foot{display:flex;justify-content:space-between;gap:10px;padding:14px 20px;
     border-top:1px solid var(--ink-150);}
 
+  /* ---- Plan nursing teams (corridor-board.html only) -------------------- */
+  .cb-plan-modal{max-width:620px;max-height:88vh;}
+  .plan-week-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+  .plan-week-nav button{font-family:var(--font-body);font-size:12.5px;font-weight:600;color:var(--ink-500);
+    background:none;border:1px solid var(--ink-150);border-radius:var(--r-pill);padding:7px 14px;cursor:pointer;}
+  .plan-week-nav button:hover{background:var(--ink-100);}
+  .plan-week-label{font-family:var(--font-mono);font-size:12px;color:var(--ink-500);}
+  .plan-day-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;}
+  .plan-day-tab{flex-shrink:0;background:var(--canvas);border:1px solid var(--ink-150);border-radius:var(--r-pill);
+    padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--ink-700);cursor:pointer;white-space:nowrap;}
+  .plan-day-tab:hover{background:var(--ink-100);}
+  .plan-day-tab.active{background:var(--brand-600);color:#fff;border-color:var(--brand-600);}
+  .plan-day-tab.is-today:not(.active){border-color:var(--brand-500);color:var(--brand-ink);}
+  .plan-day-tab:disabled{opacity:.4;cursor:not-allowed;}
+  .plan-theatre-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 14px;border:1px solid var(--ink-150);border-radius:var(--r-md);margin-bottom:8px;
+    cursor:pointer;background:var(--surface);}
+  .plan-theatre-row:hover{background:var(--ink-100);}
+  .plan-theatre-name{font-family:var(--font-display);font-weight:700;font-size:14.5px;}
+  .plan-theatre-summary{font-size:12.5px;color:var(--ink-500);text-align:right;}
+  .plan-back-btn{background:none;border:none;color:var(--brand-ink);font-size:13px;font-weight:600;
+    cursor:pointer;padding:0 0 14px;display:flex;align-items:center;gap:4px;}
+  .plan-edit-title{font-family:var(--font-display);font-weight:800;font-size:15px;margin-bottom:14px;}
+  .plan-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .plan-slot{display:flex;flex-direction:column;gap:5px;}
+  .plan-slot-label{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.05em;}
+  /* 16px for the same iOS auto-zoom reason as the case picker's own
+     slot inputs above — this modal gets used on the same kiosk iPads. */
+  .plan-slot select{font-family:var(--font-body);font-size:16px;padding:10px 12px;border-radius:var(--r-sm);
+    border:1px solid var(--ink-150);background:var(--surface);color:var(--ink-900);width:100%;box-sizing:border-box;}
+  .plan-edit-foot{display:flex;justify-content:space-between;gap:10px;margin-top:4px;}
+  .plan-saved-note{font-size:12px;color:var(--status-available);font-weight:600;margin-left:10px;}
+
   .cb-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px;}
   .cb-strip .card{padding:14px 18px;}
   .cb-strip .card-label{font-size:11px;}
@@ -202,11 +235,25 @@
   </div>
 </div>
 
+<!-- Lets anybody at the board fill in the nursing team for today or any
+     day ahead, without signing in individually — see the "Plan nursing
+     teams" trigger button, and js/nursing-rota.js's saveNursingWeek()
+     which this writes through, same as the real Nursing Rota page. -->
+<div id="teamPlanOverlay" class="cb-case-modal-overlay" hidden>
+  <div class="cb-case-modal cb-plan-modal" role="dialog" aria-modal="true" aria-labelledby="teamPlanTitle">
+    <div class="cb-case-modal-head">
+      <div class="cb-case-modal-title" id="teamPlanTitle">Plan nursing teams</div>
+      <button type="button" class="cb-case-modal-close" id="teamPlanCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="cb-case-modal-body" id="teamPlanBody"></div>
+  </div>
+</div>
+
 <script type="module">
   import { requireSession } from "./js/auth.js";
-  import { getDepartment, listTheatres, listStaff, buildAnaesthetistInitialsMap } from "./js/department.js";
+  import { getDepartment, listTheatres, listStaff, buildAnaesthetistInitialsMap, splitStaff } from "./js/department.js";
   import { loadWeek, mondayOfCurrentWeek, resolveCadexAnaesthetist } from "./js/rota.js";
-  import { loadNursingWeek } from "./js/nursing-rota.js";
+  import { loadNursingWeek, saveNursingWeek, usedNursesAndHcas, usedSurgeons } from "./js/nursing-rota.js";
   import { getCadexImports } from "./js/cadex.js";
   import { applyTheme } from "./js/theme.js";
   import { registerServiceWorker } from "./js/pwa.js";
@@ -219,7 +266,7 @@
   // requireSession() still runs so an unattended device without a
   // saved session lands back on the login page rather than showing
   // nothing.
-   const { profile } = await requireSession();
+   const { user, profile } = await requireSession();
   // Fired together — dept, theatres and staff don't depend on each other.
   const deptPromise = getDepartment(profile.departmentId);
   const theatresPromise = listTheatres(profile.departmentId);
@@ -228,6 +275,7 @@
   const theatres = await theatresPromise;
   const staffList = await staffPromise;
   const anaesInitials = buildAnaesthetistInitialsMap(staffList);
+  const staff = splitStaff(staffList);
 
   function localIso(d) {
     const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
@@ -529,6 +577,7 @@
         <div class="cb-time" id="cbTime"></div>
         <div class="cb-date" id="cbDate"></div>
         <div class="cb-updated" id="cbUpdated"></div>
+        <button type="button" id="teamPlanBtn" class="cb-plan-btn">Plan nursing teams →</button>
         ${openAppLinkHtml}
         ${slideshowBtnHtml}
       </div>
@@ -688,6 +737,199 @@
       window.alert("Couldn't save that — it won't stick after a refresh. If this just started happening, check that the latest Firestore rules have been published in the Firebase Console.");
     }
   });
+
+  // ---- Plan nursing teams (today, or any day ahead) -----------------------
+  // The one write this public, unattended kiosk login is allowed (see
+  // firestore.rules' canEditNursingBoard()) — anybody at the board can
+  // fill in a theatre's nursing team without signing in individually,
+  // same trade-off as the rest of this login's wide-open access. Saves
+  // straight into the real nursing rota via saveNursingWeek(), always
+  // published, so it shows up on the Nursing Rota page, every
+  // dashboard, and this board itself the moment it's saved.
+  function todayDayIdx() {
+    const jsDay = new Date().getDay(); // 0=Sunday..6=Saturday
+    return jsDay === 0 ? 6 : jsDay - 1; // 0=Monday..6=Sunday, matching ALL_DAYS
+  }
+  function planWeekStart(offset) { return localIso(isoPlusDays(mondayOfCurrentWeek(), offset * 7)); }
+
+  const planWeekDataCache = {}; // weekStart -> that week's flat nursing field map
+  let planWeekOffset = 0;       // 0 = this week; forward-only, never into the past
+  let planSelectedDayIdx = todayDayIdx();
+
+  async function getPlanWeekData(weekStart) {
+    if (planWeekDataCache[weekStart]) return planWeekDataCache[weekStart];
+    const week = await loadNursingWeek(profile.departmentId, weekStart);
+    const data = week.data || {};
+    planWeekDataCache[weekStart] = data;
+    return data;
+  }
+
+  const teamPlanOverlay = document.getElementById("teamPlanOverlay");
+  const teamPlanBody = document.getElementById("teamPlanBody");
+
+  function openTeamPlan() {
+    planWeekOffset = 0;
+    planSelectedDayIdx = todayDayIdx();
+    teamPlanOverlay.hidden = false;
+    renderPlanList();
+  }
+  function closeTeamPlan() { teamPlanOverlay.hidden = true; }
+  document.getElementById("teamPlanBtn").addEventListener("click", openTeamPlan);
+  document.getElementById("teamPlanCloseBtn").addEventListener("click", closeTeamPlan);
+  teamPlanOverlay.addEventListener("click", (e) => { if (e.target === teamPlanOverlay) closeTeamPlan(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !teamPlanOverlay.hidden) closeTeamPlan(); });
+  teamPlanBody.addEventListener("focusin", (e) => {
+    if (e.target.matches("select")) e.target.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+
+  // Weekdays edit one theatre's 8 slots at a time; the weekend has no
+  // per-theatre team at all — just one "weekend waiting list" crew
+  // (always Theatre 5, per the live board's own weekend view) using a
+  // completely different, flat set of keys. Mutual-exclusion hiding
+  // only applies to the weekday theatre slots — on call and the
+  // weekend list are deliberately unrestricted everywhere else in
+  // Cadence too (see nursing-rota.js's header comment), so this mirrors
+  // that rather than inventing a stricter rule just for this picker.
+  function slotsFor(kind, theatreId, data, day) {
+    if (kind === "weekend") {
+      return [
+        { field: "wl_nurse1", list: staff.nurses, hide: [], label: "Nurse 1" },
+        { field: "wl_nurse2", list: staff.nurses, hide: [], label: "Nurse 2" },
+        { field: "wl_nurse3", list: staff.nurses, hide: [], label: "Nurse 3" },
+        { field: "wl_hca", list: staff.hcas, hide: [], label: "HCA" },
+        { field: "wl_surgeon", list: staff.surgeons, hide: [], label: "Surgeon" }
+      ];
+    }
+    const usedNH = usedNursesAndHcas(data, day);
+    const usedSurg = usedSurgeons(data, day);
+    return [
+      { field: `${theatreId}_nurse1`, list: staff.nurses, hide: usedNH.n, label: "Nurse 1" },
+      { field: `${theatreId}_nurse2`, list: staff.nurses, hide: usedNH.n, label: "Nurse 2" },
+      { field: `${theatreId}_nurse3`, list: staff.nurses, hide: usedNH.n, label: "Nurse 3" },
+      { field: `${theatreId}_nurse4`, list: staff.nurses, hide: usedNH.n, label: "Nurse 4" },
+      { field: `${theatreId}_hca1`, list: staff.hcas, hide: usedNH.h, label: "HCA 1" },
+      { field: `${theatreId}_hca2`, list: staff.hcas, hide: usedNH.h, label: "HCA 2" },
+      { field: `${theatreId}_surgeon`, list: staff.surgeons, hide: usedSurg, label: "Surgeon" },
+      { field: `${theatreId}_surgeon2`, list: staff.surgeons, hide: usedSurg, label: "Surgeon 2" }
+    ];
+  }
+
+  async function renderPlanList() {
+    const weekStart = planWeekStart(planWeekOffset);
+    teamPlanBody.innerHTML = `<p style="color:var(--ink-500);font-size:13px;">Loading…</p>`;
+    const data = await getPlanWeekData(weekStart);
+    const isThisWeek = planWeekOffset === 0;
+    const weekLabel = `Week commencing ${new Date(weekStart + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+
+    const dayTabsHtml = ALL_DAYS.map((d, i) => {
+      const dIso = localIso(isoPlusDays(weekStart, i));
+      const isPast = isThisWeek && i < todayDayIdx();
+      return `<button type="button" class="plan-day-tab${i === planSelectedDayIdx ? " active" : ""}${dIso === todayIso ? " is-today" : ""}"
+        data-day-idx="${i}" ${isPast ? "disabled" : ""}>${d.slice(0, 3)} ${new Date(dIso + "T00:00:00").getDate()}</button>`;
+    }).join("");
+
+    const day = ALL_DAYS[planSelectedDayIdx];
+    const isWeekend = day === "Saturday" || day === "Sunday";
+    let rowsHtml;
+    if (isWeekend) {
+      const names = [data[`${day}_wl_nurse1`], data[`${day}_wl_nurse2`], data[`${day}_wl_nurse3`], data[`${day}_wl_hca`], data[`${day}_wl_surgeon`]].filter(Boolean);
+      rowsHtml = `<div class="plan-theatre-row" data-plan-kind="weekend">
+        <span class="plan-theatre-name">Weekend waiting list (Theatre 5)</span>
+        <span class="plan-theatre-summary">${names.length ? names.join(", ") : "No team set"}</span>
+      </div>`;
+    } else {
+      rowsHtml = theatres.map(t => {
+        const names = slotsFor("theatre", t.id, data, day).map(s => data[`${day}_${s.field}`]).filter(Boolean);
+        return `<div class="plan-theatre-row" data-plan-kind="theatre" data-plan-theatre="${t.id}" data-plan-theatre-name="${t.name}">
+          <span class="plan-theatre-name">${t.name}</span>
+          <span class="plan-theatre-summary">${names.length ? names.join(", ") : "No team set"}</span>
+        </div>`;
+      }).join("");
+    }
+
+    teamPlanBody.innerHTML = `
+      <div class="plan-week-nav">
+        <span class="plan-week-label">${weekLabel}</span>
+        <div style="display:flex;gap:8px;">
+          ${!isThisWeek ? `<button type="button" id="planThisWeekBtn">This week</button>` : ""}
+          <button type="button" id="planNextWeekBtn">Next week ›</button>
+        </div>
+      </div>
+      <div class="plan-day-tabs">${dayTabsHtml}</div>
+      ${rowsHtml}
+    `;
+
+    teamPlanBody.querySelectorAll(".plan-day-tab").forEach(btn => {
+      btn.addEventListener("click", () => { planSelectedDayIdx = Number(btn.dataset.dayIdx); renderPlanList(); });
+    });
+    const nextBtn = document.getElementById("planNextWeekBtn");
+    if (nextBtn) nextBtn.addEventListener("click", () => { planWeekOffset++; planSelectedDayIdx = 0; renderPlanList(); });
+    const thisWeekBtn = document.getElementById("planThisWeekBtn");
+    if (thisWeekBtn) thisWeekBtn.addEventListener("click", () => { planWeekOffset = 0; planSelectedDayIdx = todayDayIdx(); renderPlanList(); });
+    teamPlanBody.querySelectorAll("[data-plan-kind]").forEach(row => {
+      row.addEventListener("click", () => renderPlanEdit(weekStart, day, row.dataset.planKind, row.dataset.planTheatre, row.dataset.planTheatreName));
+    });
+  }
+
+  function renderPlanEdit(weekStart, day, kind, theatreId, theatreName) {
+    const data = planWeekDataCache[weekStart] || {};
+    const slots = slotsFor(kind, theatreId, data, day);
+    const title = kind === "weekend" ? "Weekend waiting list (Theatre 5)" : theatreName;
+
+    const slotsHtml = slots.map(s => {
+      const fkey = `${day}_${s.field}`;
+      const current = data[fkey] || "";
+      const options = [...s.list].sort().filter(name => name === current || !s.hide.includes(name))
+        .map(name => `<option value="${name}" ${name === current ? "selected" : ""}>${name}</option>`).join("");
+      return `<div class="plan-slot"><span class="plan-slot-label">${s.label}</span>
+        <select data-field="${s.field}"><option value="">${s.label.replace(/ \d$/, "")}</option>${options}</select></div>`;
+    }).join("");
+
+    teamPlanBody.innerHTML = `
+      <button type="button" class="plan-back-btn" id="planBackBtn">‹ Back</button>
+      <div class="plan-edit-title">${title} — ${day}</div>
+      <div class="plan-slots">${slotsHtml}</div>
+      <div class="plan-edit-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="planCancelBtn">Cancel</button>
+        <div>
+          <span class="plan-saved-note" id="planSavedNote" hidden>Saved ✓</span>
+          <button type="button" class="btn btn-primary btn-sm" id="planSaveBtn">Save</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("planBackBtn").addEventListener("click", renderPlanList);
+    document.getElementById("planCancelBtn").addEventListener("click", renderPlanList);
+    document.getElementById("planSaveBtn").addEventListener("click", async () => {
+      const saveBtn = document.getElementById("planSaveBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving…";
+      const merged = { ...data };
+      slots.forEach(s => {
+        const sel = teamPlanBody.querySelector(`select[data-field="${s.field}"]`);
+        const fkey = `${day}_${s.field}`;
+        if (sel.value) merged[fkey] = sel.value; else delete merged[fkey];
+      });
+      try {
+        await saveNursingWeek(profile.departmentId, weekStart, merged, true, user.uid, theatres, profile.displayName || "Corridor board");
+        planWeekDataCache[weekStart] = merged;
+        // The live board reads its own separate in-memory `nursingRota`
+        // (see loadBoth() above), not this cache — patch it too so a
+        // change to today's team shows immediately rather than waiting
+        // for the next periodic refresh. (Doesn't cover the rare
+        // midnight-to-6:30am Monday window where the live view is still
+        // showing last Sunday's carryover — that edit still saves fine,
+        // it just won't appear on screen until the carryover ends.)
+        if (weekStart === mondayOfCurrentWeek()) { nursingRota = merged; renderBody(); }
+        document.getElementById("planSavedNote").hidden = false;
+        setTimeout(renderPlanList, 500);
+      } catch (err) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save";
+        window.alert("Couldn't save that — it won't stick after a refresh. If this just started happening, check that the latest Firestore rules have been published in the Firebase Console.");
+      }
+    });
+  }
 
   function tickClock() {
     const now = new Date();
