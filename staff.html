@@ -21,9 +21,10 @@
     border:1px solid var(--ink-150);background:var(--surface);color:var(--ink-900);min-width:240px;}
   .empty-note{color:var(--ink-500);font-size:13.5px;padding:20px 0;}
 
-  .sp-head{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
-  .sp-avatar{width:48px;height:48px;border-radius:50%;background:var(--brand-100);color:var(--brand-700);
-    display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:16px;flex-shrink:0;}
+  .sp-head{display:flex;align-items:center;gap:16px;margin-bottom:20px;}
+  .sp-avatar{width:88px;height:88px;border-radius:50%;background:var(--brand-100);color:var(--brand-700);
+    display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:26px;flex-shrink:0;
+    background-size:cover;background-position:center;}
   .sp-name{font-family:var(--font-display);font-weight:800;font-size:20px;}
   .sp-role{font-family:var(--font-mono);font-size:11px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.05em;}
 
@@ -131,6 +132,17 @@
 
   function initials(name) {
     return name.split(" ").map(s => s[0]).slice(0, 2).join("").toUpperCase();
+  }
+
+  // A photo (set in Administration) replaces the initials circle, same
+  // size and shape either way — background-image rather than <img> so
+  // the existing circular/fallback-colour CSS keeps working unchanged
+  // when there's no photo.
+  function avatarHtml(name, type) {
+    const staffRecord = staffList.find(s => shownName(s) === name && s.type === type);
+    return staffRecord?.photo
+      ? `<div class="sp-avatar" style="background-image:url('${staffRecord.photo}')"></div>`
+      : `<div class="sp-avatar">${initials(name)}</div>`;
   }
 
   function weekShortLabel(iso) {
@@ -245,7 +257,7 @@
     if (p.sessionsWorked === 0 && p.onCallCount === 0 && p.supportCount === 0 && p.coordinatorCount === 0) {
       el.innerHTML = `
         <div class="sp-head">
-          <div class="sp-avatar">${initials(name)}</div>
+          ${avatarHtml(name, type)}
           <div><div class="sp-name">${name}</div><div class="sp-role">${roleLabel}</div></div>
         </div>
         ${emptyStateHtml("chart", "No published history yet", `Once a week including ${name} is published, their sessions and stats will show up here.`)}`;
@@ -272,7 +284,7 @@
 
     el.innerHTML = `
       <div class="sp-head">
-        <div class="sp-avatar">${initials(name)}</div>
+        ${avatarHtml(name, type)}
         <div><div class="sp-name">${name}</div><div class="sp-role">${roleLabel}</div></div>
       </div>
       <div class="sp-stat-grid">

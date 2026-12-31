@@ -337,6 +337,15 @@ export function buildLeaderboardRankings(insights) {
   }).filter(Boolean);
 }
 
+// A photo (set in Administration) shows as a small thumbnail beside the
+// name instead of nothing — looked up by name here rather than carried
+// through the ranked {name, value} shape itself, so buildLeaderboardRankings()
+// (also used by the Highlights slideshow) doesn't need to change.
+function lbAvatarHtml(staffList, name) {
+  const staffRecord = staffList.find(s => shownName(s) === name);
+  return staffRecord?.photo ? `<span class="lb-avatar" style="background-image:url('${staffRecord.photo}')"></span>` : "";
+}
+
 export function buildLeaderboardHtml(insights) {
   const rankings = buildLeaderboardRankings(insights);
   const sections = rankings.map(group => {
@@ -347,7 +356,7 @@ export function buildLeaderboardHtml(insights) {
           return `<div class="lb-card">
             <div class="lb-cat">${cat.label}</div>
             <ol class="lb-list">
-              ${cat.ranked.map((p, i) => `<li class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name">${p.name}</span><span class="lb-value">${p.value}</span></li>`).join("")}
+              ${cat.ranked.map((p, i) => `<li class="lb-row"><span class="lb-rank">${i + 1}</span>${lbAvatarHtml(insights.staffList, p.name)}<span class="lb-name">${p.name}</span><span class="lb-value">${p.value}</span></li>`).join("")}
             </ol>
           </div>`;
         }).join("")}</div>`;

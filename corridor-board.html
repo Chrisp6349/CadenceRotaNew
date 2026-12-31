@@ -61,6 +61,8 @@
   .cb-coord-label{font-family:var(--font-mono);font-size:10.5px;color:rgba(255,255,255,.7);text-transform:uppercase;
     letter-spacing:.05em;margin-bottom:4px;}
   .cb-coord-name{font-family:var(--font-display);font-weight:800;font-size:20px;color:#fff;}
+  .cb-coord-avatar{width:40px;height:40px;border-radius:50%;background-size:cover;background-position:center;
+    margin:2px auto 6px;border:2px solid rgba(255,255,255,.5);}
 
   .cb-theatre-sub{font-size:13.5px;color:var(--ink-700);line-height:1.6;margin-bottom:10px;}
   .cb-theatre-sub b{color:var(--ink-900);}
@@ -224,7 +226,8 @@
   const staffPromise = listStaff(profile.departmentId);
   const dept = await deptPromise;
   const theatres = await theatresPromise;
-  const anaesInitials = buildAnaesthetistInitialsMap(await staffPromise);
+  const staffList = await staffPromise;
+  const anaesInitials = buildAnaesthetistInitialsMap(staffList);
 
   function localIso(d) {
     const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
@@ -858,10 +861,19 @@
     const coordinator = nursingRota[`${day}_coordinator`] || "—";
     const oncallSurgeonCardiac = nursingRota[`${day}_oncall_surgeon`] || "—";
     const oncallSurgeonThoracic = nursingRota[`${day}_oncall_surgeon_thoracic`] || "—";
+    // Matched by rota display name (rotaName if they have one, else
+    // their full name) — the same name the rota dropdown itself shows
+    // and saves, since the coordinator slot only ever holds nurse-like
+    // staff. No photo set is the common case and keeps today's look
+    // exactly as it was, rather than a generic placeholder circle.
+    const coordStaff = staffList.find(s => (s.rotaName || s.name) === coordinator);
+    const coordAvatarHtml = coordStaff?.photo
+      ? `<div class="cb-coord-avatar" style="background-image:url('${coordStaff.photo}')"></div>` : "";
 
     headCoord.innerHTML = `
       <div class="cb-coord-card card hero-card">
         <div class="cb-coord-label">Coordinator</div>
+        ${coordAvatarHtml}
         <div class="cb-coord-name">${coordinator}</div>
       </div>
     `;

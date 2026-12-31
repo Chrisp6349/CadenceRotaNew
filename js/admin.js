@@ -427,6 +427,58 @@ export function renderAdmin(container, deptId, dept, myUid, myDisplayName = "") 
     if (!clash) return true;
     return confirm(`${clash.name} already uses the CADEX initials "${initials}" — a CADEX import won't be able to tell them apart. Save anyway?`);
   }
+
+  // A photo (shown as a thumbnail on the Leaderboard and corridor board,
+  // and full-size on Staff Profiles) is stored right on the staff doc
+  // as a data URL — no Firebase Storage product to set up, no separate
+  // security rules to publish. Resizing/compressing client-side first
+  // is what makes that workable: a phone photo can be 5-10MB, but
+  // Firestore caps a whole document at 1MiB. Cropped to a 240x240
+  // square JPEG, a photo comes out at a few dozen KB — comfortably
+  // inside that limit with plenty of room to spare, and already the
+  // right shape for every small, round avatar it's shown in.
+  function pickStaffPhoto(onPicked) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.addEventListener("change", async () => {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await photoFileToDataUrl(file);
+        await onPicked(dataUrl);
+      } catch (err) {
+        alert("Couldn't use that photo — try a different file.");
+      }
+    });
+    input.click();
+  }
+  function photoFileToDataUrl(file) {
+    const SIZE = 240;
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Couldn't read that image"));
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = SIZE; canvas.height = SIZE;
+          const ctx = canvas.getContext("2d");
+          // Cover-crop to a square: scale so the SHORTER side fills the
+          // canvas, then centre the overflow on the longer side off
+          // both edges equally — same idea as CSS object-fit:cover.
+          const scale = Math.max(SIZE / img.width, SIZE / img.height);
+          const w = img.width * scale, h = img.height * scale;
+          ctx.drawImage(img, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   STAFF_TYPES.forEach(st => {
     const listEl = container.querySelector(`#staffList_${st.type}`);
     const countEl = container.querySelector(`#staffCount_${st.type}`);
@@ -444,11 +496,31 @@ export function renderAdmin(container, deptId, dept, myUid, myDisplayName = "") 
         row.className = "admin-row";
 
         function renderView() {
-          row.innerHTML = `<span>${s.name}${s.rotaName ? ` <span class="tag-mini">shows as: ${s.rotaName}</span>` : ""}${s.initials ? ` <span class="tag-mini">CADEX: ${s.initials}</span>` : ""}</span>
+          const avatarInner = s.photo ? "" : s.name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+          const avatarStyle = s.photo ? ` style="background-image:url('${s.photo}')"` : "";
+          row.innerHTML = `
+            <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <span class="admin-row-avatar"${avatarStyle}>${avatarInner}</span>
+              <span>${s.name}${s.rotaName ? ` <span class="tag-mini">shows as: ${s.rotaName}</span>` : ""}${s.initials ? ` <span class="tag-mini">CADEX: ${s.initials}</span>` : ""}</span>
+            </span>
             <span style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="btn btn-ghost btn-sm" data-photo="${s.id}">${s.photo ? "Change photo" : "Add photo"}</button>
+              ${s.photo ? `<button class="btn btn-ghost btn-sm" data-removephoto="${s.id}">Remove photo</button>` : ""}
               <button class="btn btn-ghost btn-sm" data-edit="${s.id}">Edit</button>
               <button class="btn btn-ghost btn-sm" data-remove="${s.id}">Remove</button>
             </span>`;
+          row.querySelector("[data-photo]").addEventListener("click", () => pickStaffPhoto(async (dataUrl) => {
+            await saveStaff(deptId, s.id, { photo: dataUrl });
+            s.photo = dataUrl;
+            renderView();
+          }));
+          const removePhotoBtn = row.querySelector("[data-removephoto]");
+          if (removePhotoBtn) removePhotoBtn.addEventListener("click", async () => {
+            if (!confirm(`Remove ${s.name}'s photo?`)) return;
+            await saveStaff(deptId, s.id, { photo: null });
+            s.photo = null;
+            renderView();
+          });
           row.querySelector("[data-edit]").addEventListener("click", renderEdit);
                    row.querySelector("[data-remove]").addEventListener("click", async () => {
             if (!confirm(`Remove ${s.name}?`)) return;
