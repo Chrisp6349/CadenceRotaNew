@@ -17,7 +17,7 @@
 // this shouldn't need a manual "clear site data" to take effect.
 // -----------------------------------------------------------------------
 
-const CACHE_VERSION = "v116";
+const CACHE_VERSION = "v117";
 const CACHE_NAME = `cadence-shell-${CACHE_VERSION}`;
 
 const SHELL_FILES = [
@@ -45,17 +45,14 @@ const SHELL_FILES = [
   "./js/firebase-init.js",
   "./js/insights.js",
   "./js/journey-times.js",
-  "./js/messages.js",
   "./js/nursing-insights.js",
   "./js/nursing-rota.js",
   "./js/pwa.js",
   "./js/rota.js",
   "./js/shell.js",
   "./js/staff-insights.js",
-  "./js/theatre-history.js",
   "./js/theme.js",
   "./js/users.js",
-  "./js/vendor/qrcode.min.js",
   "./js/vendor/xlsx.full.min.js",
   "./manifest.webmanifest",
   "./Cadence-User-Guide.pdf",

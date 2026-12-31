@@ -143,8 +143,8 @@ export function hasRole(profile, ...allowed) {
 }
 
 // For "board" accounts — generic shared logins meant to sit on a
-// hospital kiosk/terminal purely for viewing the corridor Theatre Board
-// and posting to its Team Board, nothing else. Every protected page
+// hospital kiosk/terminal purely for viewing the corridor Theatre
+// Board, nothing else. Every protected page
 // except corridor-board.html calls this right after requireSession();
 // it redirects away and then blocks forever (the awaited promise never
 // resolves) so nothing on that page runs or renders for a board login —

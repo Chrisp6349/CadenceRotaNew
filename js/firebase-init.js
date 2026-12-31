@@ -36,8 +36,8 @@ export const functions = getFunctions(app, "europe-west2");
 // corridor board left open in one tab while someone works in their own
 // dashboard in another, or two staff dashboards open side by side) —
 // single-tab persistence would let only the first tab hold the sync
-// lock, leaving every other tab's live listeners (Team Board, rota
-// grids) silently stuck until manually refreshed even though writes
+// lock, leaving every other tab's live listeners (rota grids and the
+// like) silently stuck until manually refreshed even though writes
 // still succeed. Multi-tab persistence shares the lock across tabs
 // instead, so live updates keep working in all of them.
 //

@@ -107,21 +107,6 @@
       attemptLogin(emailInput.value.trim(), passwordInput.value);
     });
 
-    // A QR code can encode a link straight into a shared/kiosk account —
-    // e.g. index.html?email=...&password=... — so scanning it signs
-    // straight in with no typing. Only worth doing at all for an
-    // account everyone's already meant to share (a Board or Viewer
-    // login); anyone who has the printed code has the login from then
-    // on, same as anyone who's just been told the password.
-    const params = new URLSearchParams(window.location.search);
-    const qEmail = params.get("email");
-    const qPassword = params.get("password");
-    if (qEmail && qPassword) {
-      emailInput.value = qEmail;
-      passwordInput.value = qPassword;
-      attemptLogin(qEmail, qPassword);
-    }
-
     // ---- Forgot password ---------------------------------------------------
     const resetPanel = document.getElementById("resetPanel");
     const resetMsg = document.getElementById("resetMsg");
