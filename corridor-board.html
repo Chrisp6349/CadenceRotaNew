@@ -161,6 +161,8 @@
   .plan-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
   .plan-slot{display:flex;flex-direction:column;gap:5px;}
   .plan-slot-label{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-500);text-transform:uppercase;letter-spacing:.05em;}
+  .plan-checkbox{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-900);padding:10px 0;}
+  .plan-checkbox input{width:18px;height:18px;}
   /* 16px for the same iOS auto-zoom reason as the case picker's own
      slot inputs above — this modal gets used on the same kiosk iPads. */
   .plan-slot select{font-family:var(--font-body);font-size:16px;padding:10px 12px;border-radius:var(--r-sm);
@@ -797,18 +799,52 @@
   // plus its nursing team (from the nursing rota) together; the weekend
   // has no per-theatre team at all — just one "weekend waiting list"
   // crew (always Theatre 5, per the live board's own weekend view)
-  // using a completely different, flat set of keys in both rotas.
-  // Mutual-exclusion hiding only applies to the weekday theatre slots —
-  // on call and the weekend list are deliberately unrestricted
-  // everywhere else in Cadence too (see rota.js/nursing-rota.js's own
-  // header comments), so this mirrors that rather than inventing a
-  // stricter rule just for this picker. Each slot's `doc` says which of
-  // the two rotas (and which cache/save call) it belongs to.
+  // using a completely different, flat set of keys in both rotas. "On
+  // call" is its own kind too, one per day (not per-theatre), covering
+  // exactly what the live board's own "On call" card shows. Mutual-
+  // exclusion hiding only applies to the weekday theatre slots — on
+  // call and the weekend list are deliberately unrestricted everywhere
+  // else in Cadence too (see rota.js/nursing-rota.js's own header
+  // comments), so this mirrors that rather than inventing a stricter
+  // rule just for this picker. Each slot's `doc` says which of the two
+  // rotas (and which cache/save call) it belongs to; `sticky` marks a
+  // field CADEX or a HealthRoster import can auto-fill (see rota.js's
+  // applyCadexAuto()/applyAvailabilityAutoOnCall()) — saving here marks
+  // it "a person's chosen this" the same way picking it on the real
+  // Rota page would, so a later import doesn't silently overwrite a
+  // choice made from the board.
   function slotsFor(kind, theatreId, data, day) {
+    const isWeekend = day === "Saturday" || day === "Sunday";
+    if (kind === "oncall") {
+      if (isWeekend) {
+        return [
+          { doc: "odp", field: "oncall_odp1", list: staff.odps, hide: [], label: "SODP 1", sticky: "hravail" },
+          { doc: "odp", field: "oncall_odp2", list: staff.odps, hide: [], label: "SODP 2", sticky: "hravail" },
+          { doc: "odp", field: "oncall_anaes", list: staff.anaesthetists, hide: [], label: "Anaesthetist", sticky: "cadex" },
+          { doc: "nursing", field: "oncall_nurse1", list: staff.nurses, hide: [], label: "Nurse 1" },
+          { doc: "nursing", field: "oncall_nurse2", list: staff.nurses, hide: [], label: "Nurse 2" },
+          { doc: "nursing", field: "oncall_nurse3", list: staff.nurses, hide: [], label: "Nurse 3" },
+          { doc: "nursing", field: "oncall_hca", list: staff.hcas, hide: [], label: "HCA" },
+          { doc: "nursing", field: "oncall_surgeon", list: staff.surgeons, hide: [], label: "Surgeon (cardiac)" },
+          { doc: "nursing", field: "oncall_surgeon_thoracic", list: staff.surgeons, hide: [], label: "Surgeon (thoracic)" }
+        ];
+      }
+      return [
+        { doc: "odp", field: "oncall_odp", list: staff.odps, hide: [], label: "SODP", sticky: "hravail" },
+        { doc: "odp", field: "oncall_home", type: "checkbox", label: "From home" },
+        { doc: "odp", field: "oncall_anaes", list: staff.anaesthetists, hide: [], label: "Anaesthetist", sticky: "cadex" },
+        { doc: "nursing", field: "oncall_nurse1", list: staff.nurses, hide: [], label: "Nurse 1" },
+        { doc: "nursing", field: "oncall_nurse2", list: staff.nurses, hide: [], label: "Nurse 2" },
+        { doc: "nursing", field: "oncall_nurse3", list: staff.nurses, hide: [], label: "Nurse 3" },
+        { doc: "nursing", field: "oncall_hca", list: staff.hcas, hide: [], label: "HCA" },
+        { doc: "nursing", field: "oncall_surgeon", list: staff.surgeons, hide: [], label: "Surgeon (cardiac)" },
+        { doc: "nursing", field: "oncall_surgeon_thoracic", list: staff.surgeons, hide: [], label: "Surgeon (thoracic)" }
+      ];
+    }
     if (kind === "weekend") {
       return [
         { doc: "odp", field: "wl_odp", list: staff.odps, hide: [], label: "SODP" },
-        { doc: "odp", field: "wl_anaes", list: staff.anaesthetists, hide: [], label: "Anaesthetist" },
+        { doc: "odp", field: "wl_anaes", list: staff.anaesthetists, hide: [], label: "Anaesthetist", sticky: "cadex" },
         { doc: "nursing", field: "wl_nurse1", list: staff.nurses, hide: [], label: "Nurse 1" },
         { doc: "nursing", field: "wl_nurse2", list: staff.nurses, hide: [], label: "Nurse 2" },
         { doc: "nursing", field: "wl_nurse3", list: staff.nurses, hide: [], label: "Nurse 3" },
@@ -822,7 +858,7 @@
     return [
       { doc: "odp", field: `${theatreId}_odp1`, list: staff.odps, hide: usedOA.o, label: "SODP 1" },
       { doc: "odp", field: `${theatreId}_odp2`, list: staff.odps, hide: usedOA.o, label: "SODP 2" },
-      { doc: "odp", field: `${theatreId}_anaes`, list: staff.anaesthetists, hide: usedOA.a, label: "Anaesthetist" },
+      { doc: "odp", field: `${theatreId}_anaes`, list: staff.anaesthetists, hide: usedOA.a, label: "Anaesthetist", sticky: "cadex" },
       { doc: "nursing", field: `${theatreId}_nurse1`, list: staff.nurses, hide: usedNH.n, label: "Nurse 1" },
       { doc: "nursing", field: `${theatreId}_nurse2`, list: staff.nurses, hide: usedNH.n, label: "Nurse 2" },
       { doc: "nursing", field: `${theatreId}_nurse3`, list: staff.nurses, hide: usedNH.n, label: "Nurse 3" },
@@ -856,8 +892,9 @@
     // is short needs to be obvious at a glance, not just who's missing.
     function summaryHtml(slots) {
       const val = (s) => data[s.doc][`${day}_${s.field}`];
-      const odpNames = slots.filter(s => s.doc === "odp").map(val).filter(Boolean);
-      const nursingNames = slots.filter(s => s.doc === "nursing").map(val).filter(Boolean);
+      const nameSlots = slots.filter(s => s.type !== "checkbox");
+      const odpNames = nameSlots.filter(s => s.doc === "odp").map(val).filter(Boolean);
+      const nursingNames = nameSlots.filter(s => s.doc === "nursing").map(val).filter(Boolean);
       if (!odpNames.length && !nursingNames.length) return "No team set";
       const parts = [];
       if (odpNames.length) parts.push(`SODP/Anaes: ${odpNames.join(", ")}`);
@@ -865,14 +902,19 @@
       return parts.join(" · ");
     }
 
+    const oncallRowHtml = `<div class="plan-theatre-row" data-plan-kind="oncall">
+      <span class="plan-theatre-name">On call</span>
+      <span class="plan-theatre-summary">${summaryHtml(slotsFor("oncall", null, data, day))}</span>
+    </div>`;
+
     let rowsHtml;
     if (isWeekend) {
-      rowsHtml = `<div class="plan-theatre-row" data-plan-kind="weekend">
+      rowsHtml = oncallRowHtml + `<div class="plan-theatre-row" data-plan-kind="weekend">
         <span class="plan-theatre-name">Weekend waiting list (Theatre 5)</span>
         <span class="plan-theatre-summary">${summaryHtml(slotsFor("weekend", null, data, day))}</span>
       </div>`;
     } else {
-      rowsHtml = theatres.map(t => {
+      rowsHtml = oncallRowHtml + theatres.map(t => {
         return `<div class="plan-theatre-row" data-plan-kind="theatre" data-plan-theatre="${t.id}" data-plan-theatre-name="${t.name}">
           <span class="plan-theatre-name">${t.name}</span>
           <span class="plan-theatre-summary">${summaryHtml(slotsFor("theatre", t.id, data, day))}</span>
@@ -907,10 +949,14 @@
   function renderPlanEdit(weekStart, day, kind, theatreId, theatreName) {
     const data = planDataCache[weekStart] || { odp: {}, nursing: {} };
     const slots = slotsFor(kind, theatreId, data, day);
-    const title = kind === "weekend" ? "Weekend waiting list (Theatre 5)" : theatreName;
+    const title = kind === "weekend" ? "Weekend waiting list (Theatre 5)" : kind === "oncall" ? "On call" : theatreName;
 
     function slotHtml(s) {
       const current = data[s.doc][`${day}_${s.field}`] || "";
+      if (s.type === "checkbox") {
+        return `<div class="plan-slot"><span class="plan-slot-label">&nbsp;</span>
+          <label class="plan-checkbox"><input type="checkbox" data-doc="${s.doc}" data-field="${s.field}" ${current ? "checked" : ""}> ${s.label}</label></div>`;
+      }
       const options = [...s.list].sort().filter(name => name === current || !s.hide.includes(name))
         .map(name => `<option value="${name}" ${name === current ? "selected" : ""}>${name}</option>`).join("");
       return `<div class="plan-slot"><span class="plan-slot-label">${s.label}</span>
@@ -924,8 +970,7 @@
       <div class="plan-edit-title">${title} — ${day}</div>
       <div class="plan-section-label">SODP &amp; anaesthetist</div>
       <div class="plan-slots">${odpSlotsHtml}</div>
-      <div class="plan-section-label">Nursing team</div>
-      <div class="plan-slots">${nursingSlotsHtml}</div>
+      ${nursingSlotsHtml ? `<div class="plan-section-label">Nursing team</div><div class="plan-slots">${nursingSlotsHtml}</div>` : ""}
       <div class="plan-edit-foot">
         <button type="button" class="btn btn-ghost btn-sm" id="planCancelBtn">Cancel</button>
         <div>
@@ -944,10 +989,18 @@
       const mergedOdp = { ...data.odp };
       const mergedNursing = { ...data.nursing };
       slots.forEach(s => {
-        const sel = teamPlanBody.querySelector(`select[data-doc="${s.doc}"][data-field="${s.field}"]`);
+        const el = teamPlanBody.querySelector(`[data-doc="${s.doc}"][data-field="${s.field}"]`);
         const fkey = `${day}_${s.field}`;
         const target = s.doc === "odp" ? mergedOdp : mergedNursing;
-        if (sel.value) target[fkey] = sel.value; else delete target[fkey];
+        if (s.type === "checkbox") {
+          if (el.checked) target[fkey] = true; else delete target[fkey];
+          return;
+        }
+        if (el.value) target[fkey] = el.value; else delete target[fkey];
+        // A person choosing (or clearing) this from the board is just as
+        // deliberate as picking it on the real Rota page — mark it sticky
+        // so CADEX/HealthRoster don't quietly auto-fill over it later.
+        if (s.sticky) target[`_${s.sticky === "cadex" ? "cadexApplied" : "hrOnCallApplied"}_${fkey}`] = false;
       });
       const displayName = profile.displayName || "Corridor board";
       try {
