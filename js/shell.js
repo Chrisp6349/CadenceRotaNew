@@ -2,9 +2,7 @@
 // shell.js
 // Renders the Cadence sidebar + topbar into #shellRoot on every page,
 // with nav items shown/hidden by role. Leave/annual-leave intentionally
-// left out. Calendar and Staff Profiles are implemented; a broader
-// "Insights" page beyond the Dashboard's Theatre Intelligence card is
-// still a placeholder for later.
+// left out.
 // -----------------------------------------------------------------------
 
 import { logout } from "./auth.js";
@@ -16,7 +14,6 @@ const ICONS = {
   rota: `<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>`,
   nursing: `<path d="M12 21s-7-4.35-9.5-8.5C.5 8.5 3 5 6.5 5c2 0 3.3 1 5.5 3.2C14.2 6 15.5 5 17.5 5 21 5 23.5 8.5 21.5 12.5 19 16.65 12 21 12 21z"/><path d="M12 8v6M9 11h6"/>`,
   board: `<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3"/>`,
-  calendar: `<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`,
   admin: `<path d="M12 2l8 3v6c0 5-3.4 8.4-8 11-4.6-2.6-8-6-8-11V5l8-3z"/>`,
   staff: `<circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>`,
   trophy: `<path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M8 5H5a3 3 0 003 3M16 5h3a3 3 0 01-3 3"/><path d="M12 13v3"/><path d="M9 20h6M9 20a3 3 0 013-3 3 3 0 013 3"/>`,
@@ -40,11 +37,9 @@ const NAV = [
   { section: "SODP" },
   { key: "rota", label: "SODP Rota", href: "rota.html", icon: "rota", roles: ["viewer","editor","admin"] },
   { key: "dashboard", label: "SODP Dashboard", href: "dashboard.html", icon: "dashboard", roles: ["viewer","editor","admin"] },
-  { key: "odpCalendar", label: "SODP On Call Calendar", href: "calendar.html", icon: "calendar", roles: ["viewer","editor","admin"] },
   { section: "Nursing" },
   { key: "nursingRota", label: "Nursing Rota", href: "nursing-rota.html", icon: "nursing", roles: ["viewer","editor","admin"] },
   { key: "nursingDashboard", label: "Nursing Dashboard", href: "nursing-dashboard.html", icon: "nursing", roles: ["viewer","editor","admin"] },
-  { key: "nursingCalendar", label: "Nursing On Call Calendar", href: "nursing-calendar.html", icon: "calendar", roles: ["viewer","editor","admin"] },
   { section: "Staff" },
   { key: "staff", label: "Staff Profiles", href: "staff.html", icon: "staff", roles: ["viewer","editor","admin"] },
   { key: "staffLeaderboard", label: "Staff Leaderboard", href: "staff-leaderboard.html", icon: "trophy", roles: ["viewer","editor","admin"] },

@@ -52,28 +52,6 @@
   .day-tab:hover{background:var(--ink-100);}
   .day-tab.active{background:var(--brand-600);color:#fff;border-color:var(--brand-600);}
   .day-tab.is-today:not(.active){border-color:var(--brand-500);color:var(--brand-ink);}
-
-  .myweek-card{margin-top:24px;}
-  .myweek-select-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-  .myweek-select-row select{font-family:var(--font-body);font-size:16px;padding:9px 12px;border-radius:var(--r-sm);
-    border:1px solid var(--ink-150);background:var(--surface);color:var(--ink-900);min-width:220px;}
-  .myweek-hi{font-family:var(--font-display);font-weight:800;font-size:16px;}
-  .myweek-change{background:none;border:none;color:var(--brand-ink);font-size:12px;font-weight:600;cursor:pointer;
-    text-decoration:underline;padding:0;}
-  .myweek-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px;}
-  .myweek-day{background:var(--canvas);border:1px solid var(--ink-150);border-radius:var(--r-sm);padding:10px;}
-  .myweek-day.today{border-color:var(--brand-500);background:var(--brand-50);}
-  .myweek-day .md-label{font-family:var(--font-mono);font-size:10px;color:var(--ink-500);text-transform:uppercase;margin-bottom:5px;}
-  .myweek-day .md-role{font-size:12.5px;font-weight:600;color:var(--ink-900);}
-  .myweek-day .md-off{font-size:12.5px;color:var(--ink-300);font-style:italic;}
-
-  .ti-card{margin-top:24px;}
-  .ti-body{display:flex;flex-direction:column;gap:10px;}
-  .ti-fact{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink-700);line-height:1.5;}
-  .ti-fact .ti-dot{width:6px;height:6px;border-radius:50%;background:var(--brand-500);flex-shrink:0;margin-top:6px;}
-  .ti-shuffle{display:flex;justify-content:flex-end;margin-top:12px;}
-  .ti-shuffle button{background:none;border:none;color:var(--brand-ink);font-size:12px;font-weight:600;
-    cursor:pointer;padding:0;text-decoration:underline;}
 </style>
 </head>
 <body>
@@ -83,10 +61,9 @@
     import { requireSession, blockBoardOnly } from "./js/auth.js";
 
   import { renderShell } from "./js/shell.js";
-  import { getDepartment, listTheatres, listStaff, splitStaff } from "./js/department.js";
+  import { getDepartment, listTheatres } from "./js/department.js";
   import { loadNursingWeek } from "./js/nursing-rota.js";
   import { mondayOfCurrentWeek } from "./js/rota.js";
-  import { loadNursingTheatreIntelligence } from "./js/nursing-insights.js";
   import { applyTheme } from "./js/theme.js";
   applyTheme();
 
@@ -96,7 +73,6 @@
   // same pattern and why.
   const deptPromise = getDepartment(profile.departmentId);
   const theatresPromise = listTheatres(profile.departmentId);
-  const staffListPromise = listStaff(profile.departmentId);
 
   const dept = await deptPromise;
   profile.departmentName = dept?.name || "Department";
@@ -104,13 +80,6 @@
   const content = renderShell({ profile, activePage: "nursingDashboard", title: "Nursing Dashboard" });
 
   const theatres = await theatresPromise;
-  const staffList = await staffListPromise;
-  const staff = splitStaff(staffList);
-
-   // My Week picker covers everyone who can appear on the nursing rota —
-  // any banded nurse type, HCAs, and surgeons — not just one type, since
-  // everyone wants to check their own week too.
-  const myWeekStaff = staffList.filter(s => ["nurse", "nurse_band5", "nurse_band6", "nurse_aptap", "hca", "surgeon"].includes(s.type));
 
   const ALL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   function localIso(d) {
@@ -120,21 +89,10 @@
   const todayIso = localIso(new Date());
   const todayName = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
 
-  const params = new URLSearchParams(window.location.search);
-  const linkedWeek = params.get("week");
-  const linkedDay = params.get("day");
-
   let weekOffset = 0;
   let selectedDayIdx = ALL_DAYS.indexOf(todayName);
   let rota = {};
   let loadError = null;
-
-  if (linkedWeek) {
-    const currentMonday = new Date(mondayOfCurrentWeek() + "T00:00:00");
-    const linkedMonday = new Date(linkedWeek + "T00:00:00");
-    weekOffset = Math.round((linkedMonday - currentMonday) / (7 * 86400000));
-    if (linkedDay !== null && !isNaN(Number(linkedDay))) selectedDayIdx = Number(linkedDay);
-  }
 
   function weekStartIso(offset) {
     const d = new Date(mondayOfCurrentWeek() + "T00:00:00");
@@ -185,143 +143,6 @@
     return `${listType} List`;
   }
 
-  // ---- My Week -------------------------------------------------------------
-  const MYWEEK_KEY = `cadence_nursing_myweek_${profile.departmentId}`;
-
-  function describePlacement(suffix, t) {
-    let m = suffix.match(/^(.+)_nurse([1-4])$/);
-    if (m) {
-      if (m[1] === "oncall") return "On call · Nurse";
-      if (m[1] === "wl") return "Weekend waiting list · Nurse";
-      if (m[1] === "support") return "Support · Nurse";
-      const th = theatres.find(x => x.id === m[1]);
-      return th ? `${th.name} · Nurse` : null;
-    }
-    m = suffix.match(/^(.+)_hca[12]?$/);
-    if (m) {
-      if (m[1] === "oncall") return "On call · HCA";
-      if (m[1] === "wl") return "Weekend waiting list · HCA";
-      if (m[1] === "support") return "Support · HCA";
-      const th = theatres.find(x => x.id === m[1]);
-      return th ? `${th.name} · HCA` : null;
-    }
-    if (suffix === "oncall_surgeon_thoracic") return "On call · Surgeon (Thoracic)";
-    m = suffix.match(/^(.+)_surgeon[2]?$/);
-    if (m) {
-      if (m[1] === "oncall") return "On call · Surgeon (Cardiac)";
-      if (m[1] === "wl") return "Weekend waiting list · Surgeon";
-      const th = theatres.find(x => x.id === m[1]);
-      return th ? `${th.name} · Surgeon` : null;
-    }
-    if (suffix === "coordinator") return "Coordinator";
-    return null;
-  }
-
-  function placementsForDay(day, name) {
-    const found = [];
-    Object.entries(rota).forEach(([k, v]) => {
-      if (v !== name || !k.startsWith(day + "_")) return;
-      const label = describePlacement(k.slice(day.length + 1));
-      if (label) found.push(label);
-    });
-    return found;
-  }
-
-  function renderMyWeekResult(name) {
-    const dayCards = ALL_DAYS.map((day, i) => {
-      const d = isoPlusDays(weekStartIso(weekOffset), i);
-      const isDayToday = localIso(d) === todayIso;
-      const placements = placementsForDay(day, name);
-      const body = placements.length
-        ? placements.map(p => `<div class="md-role">${p}</div>`).join("")
-        : `<div class="md-off">Not rostered</div>`;
-      return `<div class="myweek-day${isDayToday ? " today" : ""}">
-        <div class="md-label">${day.slice(0, 3)} ${shortDate(d)}</div>
-        ${body}
-      </div>`;
-    }).join("");
-
-    document.getElementById("myweekCard").innerHTML = `
-      <div class="myweek-select-row">
-        <span class="myweek-hi">${name}</span>
-        <button class="myweek-change" id="myweekChangeBtn">Not you? Switch name</button>
-      </div>
-      <div class="myweek-days">${dayCards}</div>
-    `;
-    document.getElementById("myweekChangeBtn").addEventListener("click", () => {
-      localStorage.removeItem(MYWEEK_KEY);
-      renderMyWeekPicker();
-    });
-  }
-
-   const TYPE_LABELS = { nurse: "Nurse", nurse_band5: "Band 5 Nurse", nurse_band6: "Band 6 Nurse", nurse_aptap: "AP/TAP", hca: "HCA", surgeon: "Surgeon" };
-
-  function renderMyWeekPicker() {
-    const sorted = [...myWeekStaff].sort((a, b) => a.name.localeCompare(b.name));
-    const options = sorted.map(s => `<option value="${s.name}">${s.name} (${TYPE_LABELS[s.type]})</option>`).join("");
-    document.getElementById("myweekCard").innerHTML = `
-      <div class="myweek-select-row">
-        <select id="myweekSelect">
-          <option value="">Select your name…</option>
-          ${options}
-        </select>
-      </div>
-    `;
-    document.getElementById("myweekSelect").addEventListener("change", (e) => {
-      if (!e.target.value) return;
-      localStorage.setItem(MYWEEK_KEY, e.target.value);
-      renderMyWeekResult(e.target.value);
-    });
-  }
-
-  function initMyWeek() {
-    const saved = localStorage.getItem(MYWEEK_KEY);
-    if (saved && myWeekStaff.some(s => s.name === saved)) {
-      renderMyWeekResult(saved);
-    } else {
-      renderMyWeekPicker();
-    }
-  }
-
-  // ---- Theatre Intelligence -------------------------------------------
-  // Fetched once in the background (see the bottom of this file) and
-  // cached — day/week navigation re-renders the page often, but that
-  // should never trigger another Firestore read for this. "Shuffle" just
-  // re-picks from the same already-fetched fact pool. Same pattern as
-  // the ODP dashboard's version, against the nursing rota's own history.
-  let intelligence = null;
-
-  function renderTI() {
-    const el = document.getElementById("tiCard");
-    if (!el) return;
-    if (!intelligence) {
-      el.innerHTML = `
-        <div class="ti-body">
-          <div class="skeleton skeleton-text w-80"></div>
-          <div class="skeleton skeleton-text w-60"></div>
-          <div class="skeleton skeleton-text w-80"></div>
-          <div class="skeleton skeleton-text w-40"></div>
-        </div>`;
-      return;
-    }
-    if (!intelligence.hasData) {
-      el.innerHTML = `<div class="empty-state">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-        <div class="es-title">Nothing to show yet</div>
-        <div class="es-sub">Check back once a few weeks of rota have been published — Theatre Intelligence needs some history to work with.</div>
-      </div>`;
-      return;
-    }
-    const facts = intelligence.pickFacts(4);
-    el.innerHTML = `
-      <div class="ti-body">
-        ${facts.map(f => `<div class="ti-fact"><span class="ti-dot"></span><span>${f}</span></div>`).join("")}
-      </div>
-      <div class="ti-shuffle"><button id="tiShuffleBtn">Shuffle</button></div>
-    `;
-    document.getElementById("tiShuffleBtn").addEventListener("click", renderTI);
-  }
-
   // ---- Main render ---------------------------------------------------------
   function render() {
     if (loadError) {
@@ -357,7 +178,7 @@
 
     // Theatre grid — only real Mon-Fri; weekends have no theatres on the
     // nursing rota, so show the weekend on-call/waiting-list cards instead.
-    let theatreCardsHtml, sessionsCount = 0;
+    let theatreCardsHtml;
     if (isWeekend) {
       theatreCardsHtml = `<div class="empty-state" style="grid-column:1/-1;">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M14 11.5v1"/></svg>
@@ -367,7 +188,6 @@
     } else if (theatres.length) {
       theatreCardsHtml = theatres.map(t => {
         const info = theatreInfo(day, t);
-        sessionsCount += info.status === "inlist" ? 1 : 0;
         const accent = { available: "var(--status-available)", inlist: "var(--status-inlist)", closed: "var(--status-closed)" }[info.status];
 
         // A list type set with nobody from the nursing rota in it isn't
@@ -428,7 +248,6 @@
     const wlSurgeon = isWeekend ? (wlSurgeonRaw || "—") : null;
 
     const STAT_ICONS = {
-      sessions: `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`,
       support: `<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M15.5 13.2c2.3.3 4 2.2 4 4.8"/>`,
       coordinator: `<path d="M12 2l8 3v6c0 5-3.4 8.4-8 11-4.6-2.6-8-6-8-11V5l8-3z"/>`,
       oncall: `<path d="M4 4h4l2 5-2.5 1.5a11 11 0 005 5L14 13l5 2v4a2 2 0 01-2 2C9.5 21 3 14.5 3 6a2 2 0 011-2z"/>`,
@@ -438,7 +257,6 @@
 
     const statCards = [];
     if (!isWeekend) {
-      statCards.push(`<div class="card">${statIcon("sessions")}<div class="card-label">Sessions</div><div class="card-value">${sessionsCount} / ${theatres.length}</div></div>`);
       statCards.push(`<div class="card">${statIcon("support")}<div class="card-label">Support</div><div class="card-value" style="font-size:16px;">Nurses: ${supportNurses}<br>HCAs: ${supportHcas}</div></div>`);
       statCards.push(`<div class="card">${statIcon("coordinator")}<div class="card-label">Coordinator</div><div class="card-value" style="font-size:20px;">${coordinator}</div></div>`);
     }
@@ -460,11 +278,6 @@
       <div class="strip-label">Live status — ${day}${isActualToday ? " (today)" : ""}</div>
       <div class="theatre-grid">${theatreCardsHtml}</div>
       <div class="stat-grid">${statCards.join("")}</div>
-
-      <div class="strip-label ti-card">Theatre Intelligence</div>
-      <div class="card" id="tiCard"></div>
-      <div class="strip-label myweek-card">My Week</div>
-      <div class="card" id="myweekCard"></div>
     `;
 
     document.getElementById("prevWeekBtn").addEventListener("click", () => changeWeek(-1));
@@ -477,9 +290,6 @@
         render();
       });
     });
-
-    initMyWeek();
-    renderTI();
   }
 
   async function changeWeek(delta, jumpToThisWeek) {
@@ -494,11 +304,6 @@
 
   await loadRota();
   render();
-
-  loadNursingTheatreIntelligence(profile.departmentId, theatres, mondayOfCurrentWeek(), todayIso).then(ti => {
-    intelligence = ti;
-    renderTI();
-  });
 </script>
 </body>
 </html>
